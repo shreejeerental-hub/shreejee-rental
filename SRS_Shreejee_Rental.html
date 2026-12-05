@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRS Shreejee Rental</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { margin: 0; background-color: #eff6ff; color: #1e293b; }
+  #lk {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, #0f172a, #1d4ed8);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px; z-index: 999;
+  }
+  .bx {
+    background: #fff; padding: 26px; border-radius: 16px;
+    width: 100%; max-width: 340px; text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+  }
+  .bx h3 { margin-top: 0; color: #1e3a8a; }
+  input, button {
+    width: 100%; padding: 11px; margin: 6px 0;
+    border-radius: 8px; border: 1px solid #cbd5e1; font-size: 15px;
+  }
+  button {
+    background: #2563eb; color: #fff; border: none;
+    font-weight: bold; cursor: pointer;
+  }
+  button:hover { background: #1d4ed8; }
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff; padding: 14px 16px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  header b { font-size: 18px; }
+  .hb { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hb button {
+    width: auto; padding: 6px 10px; font-size: 12px;
+    background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+  }
+  .wr { max-width: 1000px; margin: 15px auto; padding: 0 12px; }
+  .cd {
+    background: #fff; padding: 16px; border-radius: 12px;
+    margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .tb { display: flex; gap: 8px; margin-bottom: 12px; }
+  .t { flex: 1; background: #fff; color: #2563eb; border: 2px solid #2563eb; }
+  .ac { background: #2563eb; color: #fff; }
+  .st {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-bottom: 14px; text-align: center;
+  }
+  .s {
+    background: #fff; padding: 10px 4px; border-radius: 10px;
+    border-top: 4px solid #2563eb; box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .s small { font-size: 12px; color: #475569; font-weight: 600; }
+  .s h3 { margin: 5px 0 0; font-size: 20px; color: #0f172a; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+  th { background: #dbeafe; color: #1e3a8a; }
+</style>
+</head>
+<body>
+
+<div id="lk">
+  <div class="bx">
+    <h3>🔒 SRS Shreejee Rental</h3>
+    <p style="font-size:13px;color:#64748b;">Default Password: 1234</p>
+    <input type="password" id="pi" placeholder="पासवर्ड डालें (1234)">
+    <button type="button" onclick="ul()">Unlock करें</button>
+    <p id="er" style="color:#dc2626;display:none;font-size:13px;font-weight:bold;">गलत पासवर्ड!</p>
+  </div>
+</div>
+
+<div id="ap">
+  <header>
+    <b>SRS Shreejee Rental</b>
+    <div class="hb">
+      <button type="button" id="lkBtn" onclick="tgLock()">🔓 Lock: OFF</button>
+      <button type="button" onclick="cp()">🔑 Pass</button>
+      <button type="button" onclick="tgLang()" id="lgBtn">🌐 EN</button>
+      <button type="button" onclick="setSync()">⚙️ Sync</button>
+    </div>
+  </header>
+
+  <div class="wr">
+    <div class="tb">
+      <button type="button" class="t ac" id="b1" onclick="sw('Person 1')">👤 Person 1</button>
+      <button type="button" class="t" id="b2" onclick="sw('Person 2')">👤 Person 2</button>
+    </div>
+
+    <div class="st">
+      <div class="s"><small id="s1">⏳ आने वाला</small><h3 id="uc">0</h3></div>
+      <div class="s" style="border-color:#dc2626"><small id="s2">⚠️ बकाया</small><h3 id="dc">0</h3></div>
+      <div class="s" style="border-color:#16a34a"><small id="s3">✅ चालू</small><h3 id="lc">0</h3></div>
+      <div class="s" style="border-color:#f59e0b"><small id="s4">💰 कुल ₹</small><h3 id="tc">0</h3></div>
+    </div>
+
+    <div class="cd">
+      <h4 id="fh" style="margin-top:0;color:#1e3a8a;">+ Add Customer (Person 1)</h4>
+      <form onsubmit="ad(event)">
+        <input id="ci" placeholder="Customer ID">
+        <input id="cn" required placeholder="Customer Name *">
+        <input id="p1" type="tel" required placeholder="Phone / WhatsApp 1 *">
+        <input id="p2" type="tel" placeholder="Phone Number 2">
+        <input id="p3" type="tel" placeholder="Phone Number 3">
+        <input id="p4" type="tel" placeholder="Phone Number 4">
+        <input id="it" required placeholder="Rental Item *">
+        <input id="rt" type="number" required placeholder="Rent Amount (₹) *">
+        <label style="font-size:12px;font-weight:bold;">Start Date *</label>
+        <input id="sd" type="date" required>
+        <label style="font-size:12px;font-weight:bold;">Due Date *</label>
+        <input id="dd" type="date" required>
+        <label style="font-size:12px;font-weight:bold;">Customer Photo</label>
+        <input id="pc" type="file" accept="image/*">
+        <button type="submit" id="svBtn">Save Customer</button>
+      </form>
+    </div>
+
+    <div class="cd" style="overflow-x:auto">
+      <h4 id="lh" style="margin-top:0;color:#1e3a8a;">List - Person 1</h4>
+      <table>
+        <thead>
+          <tr><th>Pic</th><th>Name</th><th>Phones (1-4)</th><th>Item / Rent</th><th>Dates</th><th>Del</th></tr>
+        </thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+let cr='Person 1', lg='hi', D='srs_df_final', P='srs_pf_final', L='srs_lf_final', S='srs_sf_final';
+if(!localStorage.getItem(P)) localStorage.setItem(P,'1234');
+
+function initLk(){
+  let on = localStorage.getItem(L)==='1';
+  document.getElementById('lk').style.display = on ? 'flex' : 'none';
+  document.getElementById('lkBtn').innerText = on ? '🔒 Lock: ON' : '🔓 Lock: OFF';
+}
+
+function tgLock(){
+  let on = localStorage.getItem(L)==='1';
+  localStorage.setItem(L, on ? '0' : '1');
+  initLk();
+  alert(on ? 'लॉक हटा दिया गया है! अब वेबसाइट सीधे खुलेगी।' : 'पासवर्ड लॉक लगा दिया गया है!');
+}
+
+function ul(){
+  if(document.getElementById('pi').value.trim() === localStorage.getItem(P)){
+    document.getElementById('lk').style.display = 'none';
+    document.getElementById('pi').value = '';
+    document.getElementById('er').style.display = 'none';
+  } else {
+    document.getElementById('er').style.display = 'block';
+  }
+}
+
+function cp(){
+  let o = prompt('पुराना पासवर्ड डालें (Default: 1234):');
+  if(o === null) return;
+  if(o.trim() === localStorage.getItem(P)){
+    let n = prompt('नया पासवर्ड डालें:');
+    if(n && n.trim()){
+      localStorage.setItem(P, n.trim());
+      alert('पासवर्ड बदल दिया गया है!');
+    }
+  } else {
+    alert('पुराना पासवर्ड गलत है!');
+  }
+}
+
+function tgLang(){
+  lg = lg==='hi' ? 'en' : 'hi';
+  document.getElementById('lgBtn').innerText = lg==='hi' ? '🌐 EN' : '🌐 HI';
+  document.getElementById('s1').innerText = lg==='hi' ? '⏳ आने वाला' : '⏳ Upcoming';
+  document.getElementById('s2').innerText = lg==='hi' ? '⚠️ बकाया' : '⚠️ Due';
+  document.getElementById('s3').innerText = lg==='hi' ? '✅ चालू' : '✅ Live';
+  document.getElementById('s4').innerText = lg==='hi' ? '💰 कुल ₹' : '💰 Total ₹';
+}
+
+function setSync(){
+  let u = prompt('Google Web App URL पेस्ट करें:', localStorage.getItem(S)||'');
+  if(u !== null){
+    localStorage.setItem(S, u.trim());
+    syncLoad();
+    alert('Sync URL सेव हो गया!');
+  }
+}
+
+async function syncLoad(){
+  let u = localStorage.getItem(S);
+  if(!u) return;
+  try{
+    let r = await fetch(u);
+    let d = await r.json();
+    if(Array.isArray(d)){
+      localStorage.setItem(D, JSON.stringify(d));
+      dw();
+    }
+  }catch(e){}
+}
+
+function sw(p){
+  cr = p;
+  document.getElementById('b1').className = p==='Person 1' ? 't ac' : 't';
+  document.getElementById('b2').className = p==='Person 2' ? 't ac' : 't';
+  document.getElementById('fh').innerText = '+ Add Customer ('+p+')';
+  document.getElementById('lh').innerText = 'List - '+p;
+  dw();
+}
+
+function ad(e){
+  e.preventDefault();
+  let f = document.getElementById('pc').files[0];
+  let sv = im => {
+    let obj = {
+      id: Date.now(), pr: cr,
+      ci: document.getElementById('ci').value,
+      cn: document.getElementById('cn').value,
+      p1: document.getElementById('p1').value,
+      p2: document.getElementById('p2').value,
+      p3: document.getElementById('p3').value,
+      p4: document.getElementById('p4').value,
+      it: document.getElementById('it').value,
+      rt: document.getElementById('rt').value,
+      sd: document.getElementById('sd').value,
+      dd: document.getElementById('dd').value,
+      im: im
+    };
+    let d = JSON.parse(localStorage.getItem(D)||'[]');
+    d.push(obj);
+    localStorage.setItem(D, JSON.stringify(d));
+    let u = localStorage.getItem(S);
+    if(u) fetch(u, {method:'POST', body:JSON.stringify({action:'add', item:obj})});
+    e.target.reset();
+    dw();
+    alert('कस्टमर सेव हो गया!');
+  };
+  if(f){
+    let r = new FileReader();
+    r.onload = v => sv(v.target.result);
+    r.readAsDataURL(f);
+  } else {
+    sv('');
+  }
+}
+
+function del(i){
+  if(confirm('क्या आप इस कस्टमर को हटाना चाहते हैं?')){
+    localStorage.setItem(D, JSON.stringify(JSON.parse(localStorage.getItem(D)||'[]').filter(x=>x.id!==i)));
+    let u = localStorage.getItem(S);
+    if(u) fetch(u, {method:'POST', body:JSON.stringify({action:'delete', id:i})});
+    dw();
+  }
+}
+
+function dw(){
+  let d = JSON.parse(localStorage.getItem(D)||'[]').filter(x=>x.pr===cr);
+  let t = new Date().setHours(0,0,0,0), u=0, du=0, tot=0;
+  let tb = document.getElementById('tb');
+  tb.innerHTML = '';
+  d.forEach(c => {
+    let df = Math.ceil((new Date(c.dd)-t)/864e5);
+    if(df<0) du++; else if(df<=3) u++;
+    tot += Number(c.rt)||0;
+    let ph = [c.p1, c.p2, c.p3, c.p4].filter(Boolean).join('<br>');
+    tb.innerHTML += `<tr>
+      <td>${c.im ? `<img src="${c.im}" width="40" style="border-radius:6px">` : '-'}</td>
+      <td><b>${c.ci}</b><br>${c.cn}</td>
+      <td>${ph}<br><a href="https://wa.me/91${c.p1.replace(/\D/g,'')}" target="_blank" style="color:#16a34a;font-weight:bold;">WhatsApp</a></td>
+      <td>${c.it}<br>₹${c.rt}</td>
+      <td>S: ${c.sd}<br>D: ${c.dd}</td>
+      <td><button type="button" style="background:#ef4444;padding:4px 8px;width:auto;" onclick="del(${c.id})">X</button></td>
+    </tr>`;
+  });
+  document.getElementById('uc').innerText = u;
+  document.getElementById('dc').innerText = du;
+  document.getElementById('lc').innerText = d.length;
+  document.getElementById('tc').innerText = tot;
+}
+
+initLk();
+dw();
+syncLoad();
+</script>
+</body>
+</html>
