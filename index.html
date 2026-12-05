@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRS Shreejee Rental</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { margin: 0; background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); min-height: 100vh; color: #1e293b; }
+  header {
+    background: #0f172a; color: #ffffff; padding: 14px 16px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; color: #60a5fa; }
+  .h-btns { display: flex; gap: 6px; }
+  .btn-top {
+    background: #1d4ed8; color: #fff; border: 1px solid #60a5fa;
+    padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-top:hover { background: #2563eb; }
+
+  .container { max-width: 1000px; margin: 16px auto; padding: 0 12px 30px; }
+
+  /* 4 Icons in Single Row */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
+  }
+  .stat-box {
+    background: #ffffff; border-radius: 12px; padding: 10px 6px; text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15); border-bottom: 4px solid #2563eb;
+  }
+  .stat-box.due { border-bottom-color: #dc2626; }
+  .stat-box.live { border-bottom-color: #16a34a; }
+  .stat-box.total { border-bottom-color: #7c3aed; }
+  .stat-icon { font-size: 20px; display: block; margin-bottom: 2px; }
+  .stat-label { font-size: 11px; color: #475569; font-weight: 600; display: block; }
+  .stat-val { font-size: 18px; font-weight: 800; color: #0f172a; }
+
+  /* Person Tabs */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab-btn {
+    flex: 1; padding: 11px; border-radius: 10px; border: 2px solid #93c5fd;
+    background: rgba(255,255,255,0.15); color: #ffffff; font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+  .tab-btn.active { background: #ffffff; color: #1e3a8a; border-color: #ffffff; }
+
+  /* Cards */
+  .card {
+    background: #ffffff; border-radius: 14px; padding: 16px; margin-bottom: 16px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+  }
+  .card h3 { margin: 0 0 12px; color: #1e3a8a; font-size: 16px; border-bottom: 2px solid #dbeafe; padding-bottom: 8px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .fg { display: flex; flex-direction: column; }
+  .fg label { font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+  .fg input { padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+  .fg input:focus { outline: none; border-color: #2563eb; }
+
+  .save-btn {
+    width: 100%; margin-top: 14px; padding: 12px; background: #1d4ed8; color: #fff;
+    border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .save-btn:hover { background: #1e40af; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+  th { background: #dbeafe; color: #1e3a8a; font-weight: 700; }
+  .badge { padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-block; margin-top: 3px; }
+  .b-live { background: #dcfce7; color: #166534; }
+  .b-due { background: #fee2e2; color: #991b1b; }
+  .b-up { background: #fef9c3; color: #854d0e; }
+  .wa-btn {
+    display: inline-block; margin-top: 4px; background: #16a34a; color: #fff;
+    padding: 4px 8px; border-radius: 6px; text-decoration: none; font-size: 11px; font-weight: 700;
+  }
+  .del-btn { background: #ef4444; color: #fff; border: none; padding: 5px 9px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+  .sync-status { font-size: 11px; color: #93c5fd; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🏢 SRS Shreejee Rental</h1>
+    <div class="sync-status" id="syncStatus">Local Storage Mode</div>
+  </div>
+  <div class="h-btns">
+    <button type="button" class="btn-top" onclick="toggleLang()" id="langBtn">🌐 English</button>
+    <button type="button" class="btn-top" onclick="setupSync()">⚙️ Live Sync</button>
+    <button type="button" class="btn-top" onclick="loadData()">🔄 Refresh</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 4 Icons in Single Row -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <span class="stat-icon">⏳</span>
+      <span class="stat-label" data-hi="आगामी किराया" data-en="Upcoming">आगामी किराया</span>
+      <span class="stat-val" id="upCount">0</span>
+    </div>
+    <div class="stat-box due">
+      <span class="stat-icon">⚠️</span>
+      <span class="stat-label" data-hi="बकाया (Due)" data-en="Due Rent">बकाया (Due)</span>
+      <span class="stat-val" id="dueCount">0</span>
+    </div>
+    <div class="stat-box live">
+      <span class="stat-icon">✅</span>
+      <span class="stat-label" data-hi="लाइव कस्टमर" data-en="Live Cust.">लाइव कस्टमर</span>
+      <span class="stat-val" id="liveCount">0</span>
+    </div>
+    <div class="stat-box total">
+      <span class="stat-icon">💰</span>
+      <span class="stat-label" data-hi="कुल किराया" data-en="Total Rent">कुल किराया</span>
+      <span class="stat-val" id="totRent">₹0</span>
+    </div>
+  </div>
+
+  <!-- Person Tabs -->
+  <div class="tabs">
+    <button type="button" class="tab-btn active" id="tab1" onclick="switchPerson('Person 1')">👤 Person 1</button>
+    <button type="button" class="tab-btn" id="tab2" onclick="switchPerson('Person 2')">👤 Person 2</button>
+  </div>
+
+  <!-- Form -->
+  <div class="card">
+    <h3 id="formTitle">+ नया कस्टमर जोड़ें (Person 1)</h3>
+    <form id="custForm" onsubmit="addCustomer(event)">
+      <div class="form-grid">
+        <div class="fg">
+          <label data-hi="कस्टमर ID" data-en="Customer ID">कस्टमर ID</label>
+          <input type="text" id="custId" placeholder="SRS-01">
+        </div>
+        <div class="fg">
+          <label data-hi="कस्टमर का नाम *" data-en="Customer Name *">कस्टमर का नाम *</label>
+          <input type="text" id="custName" required placeholder="पूरा नाम">
+        </div>
+        <div class="fg">
+          <label data-hi="फ़ोन / WhatsApp 1 *" data-en="Phone / WhatsApp 1 *">फ़ोन / WhatsApp 1 *</label>
+          <input type="tel" id="phone1" required placeholder="नंबर 1">
+        </div>
+        <div class="fg">
+          <label data-hi="फ़ोन नंबर 2" data-en="Phone Number 2">फ़ोन नंबर 2</label>
+          <input type="tel" id="phone2" placeholder="नंबर 2">
+        </div>
+        <div class="fg">
+          <label data-hi="फ़ोन नंबर 3" data-en="Phone Number 3">फ़ोन नंबर 3</label>
+          <input type="tel" id="phone3" placeholder="नंबर 3">
+        </div>
+        <div class="fg">
+          <label data-hi="फ़ोन नंबर 4" data-en="Phone Number 4">फ़ोन नंबर 4</label>
+          <input type="tel" id="phone4" placeholder="नंबर 4">
+        </div>
+        <div class="fg">
+          <label data-hi="किराये का सामान *" data-en="Rental Item *">किराये का सामान *</label>
+          <input type="text" id="rentalItem" required placeholder="सामान / गाड़ी">
+        </div>
+        <div class="fg">
+          <label data-hi="किराया राशि (₹) *" data-en="Rent Amount (₹) *">किराया राशि (₹) *</label>
+          <input type="number" id="rentAmount" required placeholder="0">
+        </div>
+        <div class="fg">
+          <label data-hi="शुरू होने की तारीख *" data-en="Start Date *">शुरू होने की तारीख *</label>
+          <input type="date" id="startDate" required>
+        </div>
+        <div class="fg">
+          <label data-hi="जमा करने की तारीख (Due) *" data-en="Due Date *">जमा करने की तारीख (Due) *</label>
+          <input type="date" id="dueDate" required>
+        </div>
+      </div>
+      <button type="submit" class="save-btn" id="saveBtn">💾 डेटा सेव करें</button>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <h3 id="listTitle">कस्टमर लिस्ट - Person 1</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-hi="ID व नाम" data-en="ID & Name">ID व नाम</th>
+            <th data-hi="फ़ोन नंबर (1-4)" data-en="Phones (1-4)">फ़ोन नंबर (1-4)</th>
+            <th data-hi="सामान व किराया" data-en="Item & Rent">सामान व किराया</th>
+            <th data-hi="तारीखें व स्थिति" data-en="Dates & Status">तारीखें व स्थिति</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="custBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let lang = 'hi';
+  let currentPerson = 'Person 1';
+  const LOCAL_KEY = 'srs_rental_final_db';
+  const SYNC_KEY = 'srs_google_sync_url';
+  let customers = [];
+
+  function toggleLang() {
+    lang = lang === 'hi' ? 'en' : 'hi';
+    document.getElementById('langBtn').innerText = lang === 'hi' ? '🌐 English' : '🌐 हिंदी';
+    document.querySelectorAll('[data-hi]').forEach(el => {
+      el.innerText = el.getAttribute('data-' + lang);
+    });
+    updateHeadings();
+  }
+
+  function updateHeadings() {
+    document.getElementById('formTitle').innerText = lang === 'hi'
+      ? `+ नया कस्टमर जोड़ें (${currentPerson})`
+      : `+ Add New Customer (${currentPerson})`;
+    document.getElementById('listTitle').innerText = lang === 'hi'
+      ? `कस्टमर लिस्ट - ${currentPerson}`
+      : `Customer List - ${currentPerson}`;
+    document.getElementById('saveBtn').innerText = lang === 'hi' ? '💾 डेटा सेव करें' : '💾 Save Customer';
+  }
+
+  function switchPerson(p) {
+    currentPerson = p;
+    document.getElementById('tab1').classList.toggle('active', p === 'Person 1');
+    document.getElementById('tab2').classList.toggle('active', p === 'Person 2');
+    updateHeadings();
+    render();
+  }
+
+  function setupSync() {
+    const cur = localStorage.getItem(SYNC_KEY) || '';
+    const url = prompt(lang === 'hi'
+      ? 'Google Apps Script Web App URL पेस्ट करें (हटाने के लिए खाली छोड़ें):'
+      : 'Paste Google Apps Script Web App URL (leave blank to clear):', cur);
+    if (url !== null) {
+      localStorage.setItem(SYNC_KEY, url.trim());
+      loadData();
+    }
+  }
+
+  async function loadData() {
+    const url = localStorage.getItem(SYNC_KEY);
+    const statusEl = document.getElementById('syncStatus');
+    if (url) {
+      statusEl.innerText = '🔄 Syncing with Google Sheet...';
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          customers = data;
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(customers));
+          statusEl.innerText = '🟢 Live Sync Connected';
+        }
+      } catch (e) {
+        statusEl.innerText = '🟠 Offline (Showing Local Data)';
+        customers = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+      }
+    } else {
+      statusEl.innerText = '🔵 Local Storage Mode';
+      customers = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+    }
+    render();
+  }
+
+  async function addCustomer(e) {
+    e.preventDefault();
+    const item = {
+      id: String(Date.now()),
+      person: currentPerson,
+      custId: document.getElementById('custId').value.trim() || 'N/A',
+      name: document.getElementById('custName').value.trim(),
+      phone1: document.getElementById('phone1').value.trim(),
+      phone2: document.getElementById('phone2').value.trim(),
+      phone3: document.getElementById('phone3').value.trim(),
+      phone4: document.getElementById('phone4').value.trim(),
+      rentalItem: document.getElementById('rentalItem').value.trim(),
+      rentAmount: Number(document.getElementById('rentAmount').value) || 0,
+      startDate: document.getElementById('startDate').value,
+      dueDate: document.getElementById('dueDate').value
+    };
+
+    customers.push(item);
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(customers));
+    document.getElementById('custForm').reset();
+    render();
+
+    const url = localStorage.getItem(SYNC_KEY);
+    if (url) {
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'add', data: item })
+        });
+        setTimeout(loadData, 1500);
+      } catch (err) {}
+    }
+  }
+
+  async function deleteCustomer(id) {
+    if (!confirm(lang === 'hi' ? 'क्या आप इस कस्टमर को हटाना चाहते हैं?' : 'Delete this customer?')) return;
+    customers = customers.filter(c => String(c.id) !== String(id));
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(customers));
+    render();
+
+    const url = localStorage.getItem(SYNC_KEY);
+    if (url) {
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', id: String(id) })
+        });
+        setTimeout(loadData, 1500);
+      } catch (err) {}
+    }
+  }
+
+  function render() {
+    const list = customers.filter(c => c.person === currentPerson);
+    const tbody = document.getElementById('custBody');
+    tbody.innerHTML = '';
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let up = 0, due = 0, totalRent = 0;
+
+    list.forEach(c => {
+      totalRent += Number(c.rentAmount) || 0;
+      const dObj = new Date(c.dueDate);
+      dObj.setHours(0, 0, 0, 0);
+      const diff = Math.ceil((dObj - today) / 86400000);
+
+      let badge = `<span class="badge b-live">Active</span>`;
+      if (diff < 0) {
+        due++;
+        badge = `<span class="badge b-due">Overdue</span>`;
+      } else if (diff <= 3) {
+        up++;
+        badge = `<span class="badge b-up">Due in ${diff}d</span>`;
+      }
+
+      const phones = [c.phone1, c.phone2, c.phone3, c.phone4].filter(Boolean);
+      const phoneHtml = phones.map((p, i) => `<div><b>${i + 1}:</b> ${p}</div>`).join('');
+      const cleanWa = String(c.phone1 || '').replace(/\D/g, '');
+      const msg = encodeURIComponent(`नमस्ते ${c.name}, SRS Shreejee Rental से आपका ${c.rentalItem} का किराया ₹${c.rentAmount} (Due: ${c.dueDate}) है।`);
+
+      tbody.innerHTML += `
+        <tr>
+          <td><b>${c.custId}</b><br>${c.name}</td>
+          <td>${phoneHtml}<a class="wa-btn" href="https://wa.me/91${cleanWa}?text=${msg}" target="_blank">📲 WhatsApp</a></td>
+          <td><b>${c.rentalItem}</b><br>₹${c.rentAmount}</td>
+          <td>S: ${c.startDate}<br>D: ${c.dueDate}<br>${badge}</td>
+          <td><button type="button" class="del-btn" onclick="deleteCustomer('${c.id}')">X</button></td>
+        </tr>
+      `;
+    });
+
+    document.getElementById('upCount').innerText = up;
+    document.getElementById('dueCount').innerText = due;
+    document.getElementById('liveCount').innerText = list.length;
+    document.getElementById('totRent').innerText = '₹' + totalRent;
+  }
+
+  loadData();
+</script>
+</body>
+</html>
