@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRS Shreejee Rental</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: #e0f2fe; color: #0f172a; }
+
+    /* Lock Screen */
+    #lockScreen {
+      position: fixed; inset: 0;
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000; padding: 20px;
+    }
+    .lock-card {
+      background: #ffffff; padding: 28px; border-radius: 16px;
+      width: 100%; max-width: 350px; text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+    .lock-card h2 { margin: 0 0 8px 0; color: #1e3a8a; }
+    .lock-card input {
+      width: 100%; padding: 12px; margin: 14px 0;
+      border: 2px solid #93c5fd; border-radius: 10px;
+      font-size: 16px; text-align: center;
+    }
+    .lock-card button {
+      width: 100%; padding: 12px; background: #1d4ed8;
+      color: white; border: none; border-radius: 10px;
+      font-size: 16px; font-weight: bold; cursor: pointer;
+    }
+    #errorMsg { color: #dc2626; font-size: 14px; display: none; margin-top: 10px; font-weight: 600; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white; padding: 14px 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      box-shadow: 0 2px 10px rgba(30, 58, 138, 0.3);
+    }
+    header h1 { margin: 0; font-size: 19px; letter-spacing: 0.3px; }
+    .header-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn-sm {
+      background: rgba(255,255,255,0.18); color: white; border: 1px solid rgba(255,255,255,0.4);
+      padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .btn-lock-on { background: #16a34a; border-color: #86efac; }
+    .btn-lock-off { background: #dc2626; border-color: #fca5a5; }
+
+    .container { max-width: 1050px; margin: 16px auto; padding: 0 12px; }
+
+    /* Person Tabs */
+    .tabs { display: flex; gap: 10px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; padding: 11px; border: 2px solid #1d4ed8; background: white;
+      color: #1d4ed8; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer;
+    }
+    .tab-btn.active { background: #1d4ed8; color: white; }
+
+    /* 4 Icons in One Single Row */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 8px; margin-bottom: 18px;
+    }
+    .stat-card {
+      background: linear-gradient(180deg, #ffffff, #eff6ff);
+      padding: 12px 6px; border-radius: 12px; text-align: center;
+      border-top: 4px solid #2563eb; box-shadow: 0 2px 6px rgba(30, 58, 138, 0.1);
+    }
+    .stat-card.due { border-top-color: #dc2626; }
+    .stat-card.live { border-top-color: #16a34a; }
+    .stat-card.total { border-top-color: #0284c7; }
+    .stat-icon { font-size: 20px; margin-bottom: 4px; }
+    .stat-card h4 { margin: 0 0 4px 0; font-size: 11px; color: #475569; }
+    .stat-card .num { font-size: 20px; font-weight: 800; color: #1e3a8a; }
+
+    /* Cards & Form */
+    .card {
+      background: white; padding: 16px; border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(30, 58, 138, 0.08); margin-bottom: 18px;
+      border: 1px solid #bfdbfe;
+    }
+    .card h3 { margin: 0 0 12px 0; color: #1e3a8a; font-size: 16px; border-bottom: 1px solid #dbeafe; padding-bottom: 8px; }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group label { font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #1e3a8a; }
+    .form-group input {
+      padding: 9px; border: 1px solid #93c5fd; border-radius: 8px; font-size: 14px; background: #f8fafc;
+    }
+    .save-btn {
+      margin-top: 14px; width: 100%; background: #1d4ed8; color: white; border: none;
+      padding: 12px; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #dbeafe; vertical-align: top; }
+    th { background: #1e3a8a; color: white; }
+    .cust-img { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; border: 1px solid #93c5fd; }
+    .badge { padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: bold; display: inline-block; }
+    .badge-live { background: #dcfce7; color: #166534; }
+    .badge-due { background: #fee2e2; color: #991b1b; }
+    .badge-upcoming { background: #fef9c3; color: #854d0e; }
+    .del-btn { background: #ef4444; color: white; border: none; padding: 5px 9px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .wa-link { color: #16a34a; font-weight: bold; text-decoration: none; display: inline-block; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- Lock Screen -->
+  <div id="lockScreen">
+    <div class="lock-card">
+      <h2>🔒 SRS Shreejee Rental</h2>
+      <p style="color:#64748b; font-size:13px;" id="lockSub">पासवर्ड डालकर अनलॉक करें (Default: 1234)</p>
+      <input type="password" id="passInput" placeholder="Password (1234)" onkeyup="if(event.key==='Enter') unlockApp()" />
+      <button type="button" onclick="unlockApp()">Unlock करें</button>
+      <div id="errorMsg">गलत पासवर्ड! कृपया फिर प्रयास करें।</div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="mainApp">
+    <header>
+      <h1>SRS Shreejee Rental</h1>
+      <div class="header-btns">
+        <button type="button" class="btn-sm" id="langBtn" onclick="toggleLang()">🌐 English</button>
+        <button type="button" class="btn-sm" id="lockToggleBtn" onclick="toggleLockMode()">🔒 Lock: OFF</button>
+        <button type="button" class="btn-sm" onclick="changePassword()">🔑 Pass</button>
+        <button type="button" class="btn-sm" onclick="syncSetup()">⚙️ Sync</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Person Tabs -->
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tab1" onclick="switchPerson('Person 1')">👤 Person 1</button>
+        <button type="button" class="tab-btn" id="tab2" onclick="switchPerson('Person 2')">👤 Person 2</button>
+      </div>
+
+      <!-- 4 Summary Icons in One Row -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon">⏳</div>
+          <h4 id="lblUpcoming">Upcoming</h4>
+          <div class="num" id="upcomingCount">0</div>
+        </div>
+        <div class="stat-card due">
+          <div class="stat-icon">⚠️</div>
+          <h4 id="lblDue">Due Rent</h4>
+          <div class="num" id="dueCount">0</div>
+        </div>
+        <div class="stat-card live">
+          <div class="stat-icon">✅</div>
+          <h4 id="lblLive">Live</h4>
+          <div class="num" id="liveCount">0</div>
+        </div>
+        <div class="stat-card total">
+          <div class="stat-icon">💰</div>
+          <h4 id="lblTotal">Total ₹</h4>
+          <div class="num" id="totalAmount">0</div>
+        </div>
+      </div>
+
+      <!-- Add Customer Form -->
+      <div class="card">
+        <h3 id="formHeading">+ नया कस्टमर जोड़ें (Person 1)</h3>
+        <form id="customerForm" onsubmit="saveCustomer(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label id="lId">Customer ID</label>
+              <input type="text" id="custId" placeholder="SRS-01" />
+            </div>
+            <div class="form-group">
+              <label id="lName">Customer Name *</label>
+              <input type="text" id="custName" required placeholder="पूरा नाम" />
+            </div>
+            <div class="form-group">
+              <label id="lP1">Phone / WhatsApp 1 *</label>
+              <input type="tel" id="phone1" required placeholder="मोबाइल नंबर 1" />
+            </div>
+            <div class="form-group">
+              <label id="lP2">Phone Number 2</label>
+              <input type="tel" id="phone2" placeholder="मोबाइल नंबर 2" />
+            </div>
+            <div class="form-group">
+              <label id="lP3">Phone Number 3</label>
+              <input type="tel" id="phone3" placeholder="मोबाइल नंबर 3" />
+            </div>
+            <div class="form-group">
+              <label id="lP4">Phone Number 4</label>
+              <input type="tel" id="phone4" placeholder="मोबाइल नंबर 4" />
+            </div>
+            <div class="form-group">
+              <label id="lItem">Rental Item *</label>
+              <input type="text" id="rentalItem" required placeholder="सामान / गाड़ी" />
+            </div>
+            <div class="form-group">
+              <label id="lRent">Rent Amount (Rs.) *</label>
+              <input type="number" id="rentAmount" required placeholder="किराया राशि" />
+            </div>
+            <div class="form-group">
+              <label id="lStart">Start Date *</label>
+              <input type="date" id="startDate" required />
+            </div>
+            <div class="form-group">
+              <label id="lDueDate">Due Date *</label>
+              <input type="date" id="dueDate" required />
+            </div>
+            <div class="form-group">
+              <label id="lPhoto">Photo / ID</label>
+              <input type="file" id="custPhoto" accept="image/*" />
+            </div>
+          </div>
+          <button type="submit" class="save-btn" id="saveBtn">Save Customer</button>
+        </form>
+      </div>
+
+      <!-- Customer List -->
+      <div class="card">
+        <h3 id="listHeading">कस्टमर लिस्ट - Person 1</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>ID & Name</th>
+                <th>Phones (1-4)</th>
+                <th>Item & Rent</th>
+                <th>Dates & Status</th>
+                <th>Del</th>
+              </tr>
+            </thead>
+            <tbody id="customerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentPerson = 'Person 1';
+    let lang = localStorage.getItem('srs_lang') || 'hi';
+    const DATA_KEY = 'srs_rental_final_data';
+    const PASS_KEY = 'srs_rental_final_pass';
+    const LOCK_ENABLED_KEY = 'srs_rental_lock_enabled';
+    const SYNC_URL_KEY = 'srs_rental_sync_url';
+
+    if (!localStorage.getItem(PASS_KEY)) localStorage.setItem(PASS_KEY, '1234');
+    if (localStorage.getItem(LOCK_ENABLED_KEY) === null) localStorage.setItem(LOCK_ENABLED_KEY, 'false');
+
+    function initLockState() {
+      const isLockOn = localStorage.getItem(LOCK_ENABLED_KEY) === 'true';
+      updateLockBtnUI();
+      if (isLockOn) {
+        document.getElementById('lockScreen').style.display = 'flex';
+        document.getElementById('mainApp').style.display = 'none';
+      } else {
+        document.getElementById('lockScreen').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        loadData();
+      }
+    }
+
+    function updateLockBtnUI() {
+      const isLockOn = localStorage.getItem(LOCK_ENABLED_KEY) === 'true';
+      const btn = document.getElementById('lockToggleBtn');
+      if (isLockOn) {
+        btn.innerText = '🔓 Lock: ON';
+        btn.className = 'btn-sm btn-lock-on';
+      } else {
+        btn.innerText = '🔒 Lock: OFF';
+        btn.className = 'btn-sm btn-lock-off';
+      }
+    }
+
+    function toggleLockMode() {
+      const isLockOn = localStorage.getItem(LOCK_ENABLED_KEY) === 'true';
+      if (isLockOn) {
+        localStorage.setItem(LOCK_ENABLED_KEY, 'false');
+        updateLockBtnUI();
+        alert('पासवर्ड लॉक हटा दिया गया है (Lock OFF)! अब वेबसाइट सीधे खुलेगी।');
+      } else {
+        localStorage.setItem(LOCK_ENABLED_KEY, 'true');
+        updateLockBtnUI();
+        alert('पासवर्ड लॉक चालू कर दिया गया है (Lock ON)! पासवर्ड: ' + localStorage.getItem(PASS_KEY));
+        document.getElementById('lockScreen').style.display = 'flex';
+        document.getElementById('mainApp').style.display = 'none';
+      }
+    }
+
+    function unlockApp() {
+      const entered = document.getElementById('passInput').value.trim();
+      const saved = localStorage.getItem(PASS_KEY) || '1234';
+      if (entered === saved) {
+        document.getElementById('lockScreen').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        document.getElementById('errorMsg').style.display = 'none';
+        document.getElementById('passInput').value = '';
+        loadData();
+      } else {
+        document.getElementById('errorMsg').style.display = 'block';
+      }
+    }
+
+    function changePassword() {
+      const oldP = prompt('पुराना पासवर्ड डालें:');
+      if (oldP === null) return;
+      if (oldP.trim() !== (localStorage.getItem(PASS_KEY) || '1234')) {
+        alert('पुराना पासवर्ड गलत है!');
+        return;
+      }
+      const newP = prompt('नया पासवर्ड डालें (कम से कम 4 अंक/अक्षर):');
+      if (newP && newP.trim().length >= 4) {
+        localStorage.setItem(PASS_KEY, newP.trim());
+        alert('नया पासवर्ड सेव हो गया है!');
+      } else {
+        alert('पासवर्ड कम से कम 4 अक्षर का होना चाहिए।');
+      }
+    }
+
+    function toggleLang() {
+      lang = (lang === 'hi') ? 'en' : 'hi';
+      localStorage.setItem('srs_lang', lang);
+      applyLang();
+    }
+
+    function applyLang() {
+      const isHi = lang === 'hi';
+      document.getElementById('langBtn').innerText = isHi ? '🌐 English' : '🌐 हिंदी';
+      document.getElementById('lblUpcoming').innerText = isHi ? 'आने वाला' : 'Upcoming';
+      document.getElementById('lblDue').innerText = isHi ? 'बकाया' : 'Due Rent';
+      document.getElementById('lblLive').innerText = isHi ? 'सक्रिय' : 'Live';
+      document.getElementById('lblTotal').innerText = isHi ? 'कुल ₹' : 'Total ₹';
+      document.getElementById('formHeading').innerText = isHi ? `+ नया कस्टमर जोड़ें (${currentPerson})` : `+ Add New Customer (${currentPerson})`;
+      document.getElementById('listHeading').innerText = isHi ? `कस्टमर लिस्ट - ${currentPerson}` : `Customer List - ${currentPerson}`;
+      document.getElementById('saveBtn').innerText = isHi ? 'कस्टमर सेव करें' : 'Save Customer';
+    }
+
+    function syncSetup() {
+      const curUrl = localStorage.getItem(SYNC_URL_KEY) || '';
+      const url = prompt('Google Sheet Web App URL पेस्ट करें (हटाने के लिए खाली छोड़ें):', curUrl);
+      if (url !== null) {
+        localStorage.setItem(SYNC_URL_KEY, url.trim());
+        alert('Sync URL अपडेट हो गया!');
+        loadData();
+      }
+    }
+
+    function switchPerson(p) {
+      currentPerson = p;
+      document.getElementById('tab1').classList.toggle('active', p === 'Person 1');
+      document.getElementById('tab2').classList.toggle('active', p === 'Person 2');
+      applyLang();
+      renderData();
+    }
+
+    async function loadData() {
+      const url = localStorage.getItem(SYNC_URL_KEY);
+      if (url) {
+        try {
+          const res = await fetch(url);
+          const remoteData = await res.json();
+          if (Array.isArray(remoteData)) {
+            localStorage.setItem(DATA_KEY, JSON.stringify(remoteData));
+          }
+        } catch (e) {}
+      }
+      renderData();
+    }
+
+    function saveCustomer(e) {
+      e.preventDefault();
+      const file = document.getElementById('custPhoto').files[0];
+      const finishSave = async (photoData) => {
+        const item = {
+          id: Date.now(),
+          person: currentPerson,
+          custId: document.getElementById('custId').value.trim() || 'N/A',
+          name: document.getElementById('custName').value.trim(),
+          phone1: document.getElementById('phone1').value.trim(),
+          phone2: document.getElementById('phone2').value.trim(),
+          phone3: document.getElementById('phone3').value.trim(),
+          phone4: document.getElementById('phone4').value.trim(),
+          item: document.getElementById('rentalItem').value.trim(),
+          rent: document.getElementById('rentAmount').value.trim(),
+          startDate: document.getElementById('startDate').value,
+          dueDate: document.getElementById('dueDate').value,
+          photo: photoData
+        };
+        const list = JSON.parse(localStorage.getItem(DATA_KEY) || '[]');
+        list.push(item);
+        localStorage.setItem(DATA_KEY, JSON.stringify(list));
+        document.getElementById('customerForm').reset();
+        renderData();
+
+        const url = localStorage.getItem(SYNC_URL_KEY);
+        if (url) {
+          const syncItem = { ...item, photo: '' };
+          fetch(url, { method: 'POST', body: JSON.stringify({ action: 'add', item: syncItem }) }).catch(() => {});
+        }
+        alert('कस्टमर सेव हो गया!');
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => finishSave(ev.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        finishSave('');
+      }
+    }
+
+    function deleteCustomer(id) {
+      if (!confirm('क्या आप इस कस्टमर को हटाना चाहते हैं?')) return;
+      const list = JSON.parse(localStorage.getItem(DATA_KEY) || '[]').filter(c => c.id !== id);
+      localStorage.setItem(DATA_KEY, JSON.stringify(list));
+      renderData();
+
+      const url = localStorage.getItem(SYNC_URL_KEY);
+      if (url) {
+        fetch(url, { method: 'POST', body: JSON.stringify({ action: 'delete', id: id }) }).catch(() => {});
+      }
+    }
+
+    function renderData() {
+      const all = JSON.parse(localStorage.getItem(DATA_KEY) || '[]').filter(c => c.person === currentPerson);
+      const tbody = document.getElementById('customerTableBody');
+      tbody.innerHTML = '';
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      let upcoming = 0, due = 0, total = 0;
+
+      all.forEach(c => {
+        total += Number(c.rent) || 0;
+        const dueObj = new Date(c.dueDate);
+        dueObj.setHours(0, 0, 0, 0);
+        const diff = Math.ceil((dueObj - today) / 86400000);
+
+        let badge = '<span class="badge badge-live">Active</span>';
+        if (diff < 0) {
+          due++;
+          badge = '<span class="badge badge-due">Due Overdue</span>';
+        } else if (diff <= 3) {
+          upcoming++;
+          badge = `<span class="badge badge-upcoming">Due in ${diff}d</span>`;
+        }
+
+        const phones = [c.phone1, c.phone2, c.phone3, c.phone4].filter(Boolean);
+        const phoneHtml = phones.map((p, i) => `<div><b>${i + 1}:</b> ${p}</div>`).join('');
+        const cleanWa = c.phone1.replace(/\D/g, '');
+        const msg = encodeURIComponent(`नमस्ते ${c.name}, SRS Shreejee Rental से आपका ${c.item} का किराया ₹${c.rent} (Due: ${c.dueDate}) है।`);
+
+        const imgHtml = c.photo
+          ? `<img src="${c.photo}" class="cust-img" />`
+          : `<div style="width:46px;height:46px;background:#dbeafe;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#1e3a8a;">No Pic</div>`;
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${imgHtml}</td>
+            <td><b>${c.custId}</b><br>${c.name}</td>
+            <td>${phoneHtml}<a class="wa-link" href="https://wa.me/91${cleanWa}?text=${msg}" target="_blank">📲 WhatsApp</a></td>
+            <td><b>${c.item}</b><br>₹${c.rent}</td>
+            <td>S: ${c.startDate}<br>D: ${c.dueDate}<br>${badge}</td>
+            <td><button type="button" class="del-btn" onclick="deleteCustomer(${c.id})">X</button></td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('upcomingCount').innerText = upcoming;
+      document.getElementById('dueCount').innerText = due;
+      document.getElementById('liveCount').innerText = all.length;
+      document.getElementById('totalAmount').innerText = total;
+    }
+
+    applyLang();
+    initLockState();
+  </script>
+</body>
+</html>
