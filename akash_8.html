@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SRS Shreejee Rental</title>
+<style>
+  :root {
+    --primary: #1d4ed8;
+    --primary-dark: #1e40af;
+    --primary-light: #eff6ff;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 30px; }
+
+  /* Header */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    padding: 16px 14px 18px;
+    border-radius: 0 0 18px 18px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .app-title { font-size: 20px; font-weight: 800; letter-spacing: 0.2px; }
+  .header-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.1s;
+  }
+  .pill-btn:active { transform: scale(0.96); }
+  .sync-pill { background: #16a34a; color: #fff; }
+  .sync-pill.offline { background: rgba(255,255,255,0.22); color: #fff; }
+  .glass-pill { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+
+  /* Container */
+  .container { max-width: 960px; margin: 0 auto; padding: 14px 12px; }
+
+  /* 4 Filter Cards */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    border: 2px solid transparent;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .stat-card.active { border-color: var(--primary); background: var(--primary-light); }
+  .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
+  .stat-val { font-size: 18px; font-weight: 800; color: var(--text); }
+  .stat-upcoming .stat-val { color: #2563eb; }
+  .stat-overdue .stat-val { color: #dc2626; }
+  .stat-active .stat-val { color: #16a34a; }
+  .stat-total .stat-val { color: var(--primary); }
+
+  /* Action Bar */
+  .action-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+  .btn-add {
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(22,163,74,0.25);
+  }
+  .search-wrap { flex: 1; position: relative; }
+  .search-input {
+    width: 100%;
+    padding: 12px 12px 12px 34px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-size: 14px;
+    background: #fff;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--primary); }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+
+  /* Customer Table Card */
+  .list-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 14px 10px;
+    box-shadow: 0 3px 12px rgba(15,23,42,0.06);
+  }
+  .list-header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 10px; }
+  .list-title { font-size: 16px; font-weight: 800; color: var(--primary); }
+  .filter-badge { font-size: 11px; background: var(--primary-light); color: var(--primary); padding: 4px 10px; border-radius: 999px; font-weight: 700; }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; min-width: 620px; }
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--primary);
+    padding: 10px 6px;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 6px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    font-size: 13px;
+  }
+  tr.row-overdue { background: #fef2f2; }
+  .avatar-box {
+    width: 40px; height: 40px; border-radius: 50%; background: #e2e8f0;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    font-size: 18px; color: #64748b; border: 1.5px solid #cbd5e1; cursor: pointer;
+  }
+  .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+  .cid { font-weight: 800; color: var(--primary); font-size: 12px; display: block; }
+  .cname { font-weight: 800; color: var(--text); font-size: 14px; display: block; margin-top: 2px; }
+  .phone-line { display: block; font-size: 12px; font-weight: 600; color: #1e293b; text-decoration: none; margin-bottom: 2px; }
+  .item-name { font-weight: 700; color: var(--text); display: block; }
+  .rent-amt { font-weight: 800; color: #16a34a; display: block; margin-top: 2px; }
+  .sec-amt { font-size: 11px; font-weight: 700; color: #7c3aed; background: #f3e8ff; padding: 2px 6px; border-radius: 6px; display: inline-block; margin-top: 3px; }
+  .photo-chip {
+    display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700;
+    background: #e0f2fe; color: #0369a1; padding: 2px 7px; border-radius: 6px; cursor: pointer;
+  }
+  .date-line { font-size: 12px; display: block; margin-bottom: 3px; color: #334155; }
+  .date-due-over { color: #dc2626; font-weight: 800; }
+
+  /* Action Buttons Stack */
+  .act-stack { display: flex; flex-direction: column; gap: 5px; min-width: 68px; }
+  .act-btn {
+    border: none; border-radius: 7px; padding: 6px 8px; font-size: 11px; font-weight: 700;
+    color: #fff; cursor: pointer; text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .btn-paid { background: #16a34a; }
+  .btn-wa { background: #0d9488; }
+  .btn-rcpt { background: #2563eb; }
+  .btn-edit { background: #f59e0b; color: #fff; }
+  .btn-del { background: #dc2626; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+    display: none; align-items: center; justify-content: center;
+    padding: 12px; z-index: 100; overflow-y: auto;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff; width: 100%; max-width: 480px; border-radius: 18px;
+    padding: 18px 16px; max-height: 92vh; overflow-y: auto;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-title { font-size: 18px; font-weight: 800; color: var(--text); }
+  .close-btn {
+    background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 8px;
+    font-size: 18px; font-weight: 700; cursor: pointer; color: #475569;
+  }
+
+  /* Form Elements */
+  .form-group { margin-bottom: 12px; }
+  .form-label { display: block; font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 5px; }
+  .form-control {
+    width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    font-size: 14px; outline: none; background: #fff;
+  }
+  .form-control:focus { border-color: var(--primary); }
+  .form-control[readonly] { background: #e2e8f0; font-weight: 800; color: var(--primary); }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .file-box {
+    border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; background: #f8fafc;
+  }
+  .photo-counter { font-size: 12px; font-weight: 700; color: #475569; margin-top: 6px; }
+  .thumb-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+  .thumb-item { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1; }
+  .thumb-item img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-rm {
+    position: absolute; top: 2px; right: 2px; background: rgba(220,38,38,0.9); color: #fff;
+    border: none; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; cursor: pointer;
+  }
+
+  .btn-full {
+    width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 15px;
+    font-weight: 800; cursor: pointer; margin-top: 8px;
+  }
+  .btn-save { background: #16a34a; color: #fff; }
+  .btn-cancel { background: #64748b; color: #fff; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-dark { background: #475569; color: #fff; }
+
+  /* Settings Cards */
+  .settings-view { display: none; }
+  .settings-view.open { display: block; }
+  .set-card {
+    background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+  }
+  .set-title { font-size: 16px; font-weight: 800; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .color-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 8px; }
+  .swatch {
+    height: 38px; border-radius: 10px; border: 3px solid transparent; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 14px;
+  }
+  .swatch.active { border-color: #0f172a; transform: scale(1.05); }
+
+  /* Receipt Modal */
+  .receipt-paper {
+    border: 2px dashed #94a3b8; border-radius: 12px; padding: 16px; background: #fffbeb;
+  }
+  .rcpt-head { text-align: center; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 12px; }
+  .rcpt-shop { font-size: 19px; font-weight: 900; color: var(--primary); }
+  .rcpt-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+  .rcpt-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+  .rcpt-row strong { color: #0f172a; }
+  .rcpt-total { font-size: 16px; font-weight: 900; color: #16a34a; border-top: 2px solid #94a3b8; margin-top: 8px; padding-top: 8px; }
+
+  /* Lock Screen */
+  .lock-screen {
+    position: fixed; inset: 0; background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    z-index: 999; display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .lock-screen.open { display: flex; }
+  .lock-card {
+    background: #fff; width: 100%; max-width: 360px; border-radius: 20px; padding: 24px 20px; text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+  }
+
+  /* Gallery Modal */
+  .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .gallery-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 1px solid #cbd5e1; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
+    #receiptPrintArea { position: fixed; left: 0; top: 0; width: 100%; border: none; background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Password Lock Screen -->
+<div id="lockScreen" class="lock-screen">
+  <div class="lock-card">
+    <div style="font-size:38px;margin-bottom:8px;">🔒</div>
+    <h2 style="font-size:20px;font-weight:800;margin-bottom:4px;">SRS Shreejee Rental</h2>
+    <p style="font-size:13px;color:#64748b;margin-bottom:16px;" data-hi="ऐप खोलने के लिए पासवर्ड दर्ज करें" data-en="Enter password to unlock app">ऐप खोलने के लिए पासवर्ड दर्ज करें</p>
+    <input type="password" id="unlockPassInput" class="form-control" placeholder="Password (Default: 1234)" style="text-align:center;font-size:16px;margin-bottom:10px;">
+    <button class="btn-full btn-primary" onclick="unlockApp()">Unlock</button>
+    <p id="lockErr" style="color:#dc2626;font-size:12px;font-weight:700;margin-top:8px;"></p>
+  </div>
+</div>
+
+<!-- App Header -->
+<header class="app-header">
+  <div class="header-top">
+    <div class="app-title" id="headerShopTitle">SRS Shreejee Rental</div>
+  </div>
+  <div class="header-pills">
+    <button id="syncBadge" class="pill-btn sync-pill" onclick="forceSync()">● Live Sync</button>
+    <button id="langBtn" class="pill-btn glass-pill" onclick="toggleLang()">🌐 EN</button>
+    <button id="settingsNavBtn" class="pill-btn glass-pill" onclick="toggleSettings()">⚙️ Settings</button>
+  </div>
+</header>
+
+<!-- Main Dashboard View -->
+<main id="dashboardView" class="container">
+  <!-- 4 Filter Cards -->
+  <div class="stats-grid">
+    <div class="stat-card stat-upcoming" id="card-upcoming" onclick="setFilter('upcoming')">
+      <div class="stat-label" data-hi="⏳ आने वाला" data-en="⏳ Upcoming">⏳ आने वाला</div>
+      <div class="stat-val" id="countUpcoming">0</div>
+    </div>
+    <div class="stat-card stat-overdue" id="card-overdue" onclick="setFilter('overdue')">
+      <div class="stat-label" data-hi="⚠️ बकाया" data-en="⚠️ Overdue">⚠️ बकाया</div>
+      <div class="stat-val" id="countOverdue">0</div>
+    </div>
+    <div class="stat-card stat-active" id="card-active" onclick="setFilter('active')">
+      <div class="stat-label" data-hi="✅ चालू" data-en="✅ Active">✅ चालू</div>
+      <div class="stat-val" id="countActive">0</div>
+    </div>
+    <div class="stat-card stat-total active" id="card-all" onclick="setFilter('all')">
+      <div class="stat-label" data-hi="💰 कुल ₹" data-en="💰 Total ₹">💰 कुल ₹</div>
+      <div class="stat-val" id="sumTotal">0</div>
+    </div>
+  </div>
+
+  <!-- Add & Search -->
+  <div class="action-bar">
+    <button class="btn-add" onclick="openAddModal()" data-hi="+ Add Customer" data-en="+ Add Customer">+ Add Customer</button>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" class="search-input" oninput="renderTable()" placeholder="नाम, ID, फोन या सामान खोजें...">
+    </div>
+  </div>
+
+  <!-- Customer Table -->
+  <div class="list-card">
+    <div class="list-header">
+      <div class="list-title" id="listHeading">सभी ग्राहक (0)</div>
+      <span class="filter-badge" id="activeFilterLabel">All</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Pic</th>
+            <th data-hi="ID & Name" data-en="ID & Name">ID & Name</th>
+            <th data-hi="Phones (1-4)" data-en="Phones (1-4)">Phones (1-4)</th>
+            <th data-hi="Item / Rent" data-en="Item / Rent">Item / Rent</th>
+            <th data-hi="Dates" data-en="Dates">Dates</th>
+            <th data-hi="Actions" data-en="Actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="customerTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- Settings View -->
+<section id="settingsView" class="container settings-view">
+  <!-- Theme Colors -->
+  <div class="set-card">
+    <div class="set-title">🎨 App Theme Colors & Shop Info</div>
+    <label class="form-label">Select Theme Color (ऐप का रंग चुनें):</label>
+    <div class="color-swatches" id="colorSwatches"></div>
+    <div class="row-2" style="margin-top:12px;">
+      <div>
+        <label class="form-label">Shop Name (रसीद के लिए):</label>
+        <input type="text" id="setShopName" class="form-control" placeholder="SRS Shreejee Rental">
+      </div>
+      <div>
+        <label class="form-label">Shop Phone:</label>
+        <input type="text" id="setShopPhone" class="form-control" placeholder="9876543210">
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <label class="form-label">Shop Address:</label>
+      <input type="text" id="setShopAddr" class="form-control" placeholder="Main Market, Delhi">
+    </div>
+    <button class="btn-full btn-primary" onclick="saveShopTheme()">Save Theme & Shop Info</button>
+  </div>
+
+  <!-- Google Sheet Live Sync -->
+  <div class="set-card">
+    <div class="set-title">🔄 Google Sheet Live Sync</div>
+    <label class="form-label">Web App URL (सभी फोन में ऑटो-कनेक्ट):</label>
+    <input type="text" id="setSheetUrl" class="form-control" placeholder="https://script.google.com/macros/s/...">
+    <div class="row-2" style="margin-top:10px;">
+      <button class="btn-full btn-save" style="margin-top:0;" onclick="saveSheetUrl()">Save URL</button>
+      <button class="btn-full btn-primary" style="margin-top:0;" onclick="forceSync()">↻ Force Sync Now</button>
+    </div>
+  </div>
+
+  <!-- Security & Password Lock -->
+  <div class="set-card">
+    <div class="set-title">🔒 Security & Password Lock</div>
+    <button id="toggleLockBtn" class="btn-full btn-primary" onclick="togglePasswordLock()">🔓 Lock: OFF (चालू करें)</button>
+    <button class="btn-full btn-dark" onclick="changePassword()">🔑 Change Password (पासवर्ड बदलें)</button>
+  </div>
+
+  <!-- Rent Renewal & WhatsApp Message -->
+  <div class="set-card">
+    <div class="set-title">📅 Rent Renewal & WhatsApp Message</div>
+    <label class="form-label">✅ Paid दबाने पर कितने दिन आगे बढ़ें (Default 30):</label>
+    <input type="number" id="setRenewalDays" class="form-control" value="30" min="1">
+    <label class="form-label" style="margin-top:10px;">WhatsApp रिमाइंडर मैसेज टेम्प्लेट:</label>
+    <textarea id="setWaTemplate" class="form-control" rows="4"></textarea>
+    <p style="font-size:11px;color:#64748b;margin-top:4px;">Tags: {name}, {item}, {rent}, {security}, {due}</p>
+    <button class="btn-full btn-primary" onclick="savePreferences()">Save Preferences</button>
+  </div>
+
+  <!-- Backup & Maintenance -->
+  <div class="set-card">
+    <div class="set-title">💾 Backup & Maintenance</div>
+    <div class="row-2">
+      <button class="btn-full" style="background:#0284c7;color:#fff;margin-top:0;" onclick="downloadBackup()">⬇ Download Backup</button>
+      <label class="btn-full" style="background:#0d9488;color:#fff;margin-top:0;text-align:center;cursor:pointer;">
+        ⬆ Restore Backup
+        <input type="file" accept=".json" style="display:none;" onchange="restoreBackup(event)">
+      </label>
+    </div>
+    <button class="btn-full btn-del" style="margin-top:10px;" onclick="clearCacheReload()">🗑 Clear Local Cache & Reload</button>
+  </div>
+</section>
+
+<!-- Add / Edit Customer Modal -->
+<div id="customerModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title" id="custModalTitle">+ Add Customer</div>
+      <button class="close-btn" onclick="closeCustomerModal()">✕</button>
+    </div>
+    <form id="customerForm" onsubmit="saveCustomer(event)">
+      <input type="hidden" id="editingCustomerId" value="">
+      <div class="form-group">
+        <label class="form-label">Customer ID (Auto)</label>
+        <input type="text" id="fId" class="form-control" readonly>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Customer Name *</label>
+        <input type="text" id="fName" class="form-control" required placeholder="Customer Name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone / WhatsApp 1 *</label>
+        <input type="tel" id="fPhone1" class="form-control" required placeholder="Phone / WhatsApp 1">
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label class="form-label">Phone Number 2</label>
+          <input type="tel" id="fPhone2" class="form-control" placeholder="Phone 2">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number 3</label>
+          <input type="tel" id="fPhone3" class="form-control" placeholder="Phone 3">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number 4</label>
+        <input type="tel" id="fPhone4" class="form-control" placeholder="Phone 4">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rental Item *</label>
+        <input type="text" id="fItem" class="form-control" required placeholder="e.g. Fridge, Washing Machine">
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label class="form-label">Rent Amount (₹) *</label>
+          <input type="number" id="fRent" class="form-control" required placeholder="500">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Security Deposit (₹)</label>
+          <input type="number" id="fSecurity" class="form-control" placeholder="1000">
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label class="form-label">Start Date *</label>
+          <input type="date" id="fStart" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Due Date *</label>
+          <input type="date" id="fDue" class="form-control" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Customer Photo</label>
+        <div class="file-box">
+          <input type="file" id="fCustPhoto" accept="image/*" onchange="handleCustPhoto(event)">
+          <div id="custPhotoPreview" style="margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Product Photos (अधिकतम 15 फोटो तक)</label>
+        <div class="file-box">
+          <input type="file" id="fProdPhotos" accept="image/*" multiple onchange="handleProdPhotos(event)">
+          <div class="photo-counter" id="prodPhotoCount">0 / 15 photos selected</div>
+          <div class="thumb-grid" id="prodThumbs"></div>
+        </div>
+      </div>
+      <button type="submit" class="btn-full btn-save">Save Customer</button>
+      <button type="button" class="btn-full btn-cancel" onclick="closeCustomerModal()">Cancel</button>
+    </form>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div id="receiptModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">🧾 Rental Receipt (रसीद)</div>
+      <button class="close-btn" onclick="closeModal('receiptModal')">✕</button>
+    </div>
+    <div id="receiptPrintArea" class="receipt-paper">
+      <div class="rcpt-head">
+        <div class="rcpt-shop" id="rShopName">SRS Shreejee Rental</div>
+        <div class="rcpt-sub" id="rShopContact"></div>
+        <div style="font-size:11px;font-weight:800;margin-top:6px;color:#334155;">RENT & SECURITY RECEIPT</div>
+      </div>
+      <div id="receiptBody"></div>
+    </div>
+    <div class="row-2" style="margin-top:12px;">
+      <button class="btn-full btn-primary" style="margin-top:0;" onclick="window.print()">🖨 Print / Save PDF</button>
+      <button class="btn-full btn-save" style="margin-top:0;" id="rWaShareBtn">📲 Send on WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- Photo Gallery Modal -->
+<div id="galleryModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title" id="galleryTitle">Product Photos</div>
+      <button class="close-btn" onclick="closeModal('galleryModal')">✕</button>
+    </div>
+    <div id="galleryGrid" class="gallery-grid"></div>
+  </div>
+</div>
+
+<script>
+  const THEMES = [
+    { name: 'Blue', primary: '#1d4ed8', dark: '#1e40af', light: '#eff6ff' },
+    { name: 'Green', primary: '#15803d', dark: '#166534', light: '#f0fdf4' },
+    { name: 'Purple', primary: '#7e22ce', dark: '#6b21a8', light: '#faf5ff' },
+    { name: 'Red', primary: '#b91c1c', dark: '#991b1b', light: '#fef2f2' },
+    { name: 'Orange', primary: '#c2410c', dark: '#9a3412', light: '#fff7ed' },
+    { name: 'Dark', primary: '#1e293b', dark: '#0f172a', light: '#f1f5f9' }
+  ];
+
+  const DEFAULT_WA = "नमस्ते {name}, SRS Shreejee Rental से आपके सामान ({item}) का किराया ₹{rent} (Security: ₹{security}) तारीख {due} को देय (Due) है। कृपया समय पर भुगतान करें। धन्यवाद!";
+
+  let state = {
+    lang: 'hi',
+    filter: 'all',
+    customers: [],
+    settings: {
+      themeIndex: 0,
+      shopName: 'SRS Shreejee Rental',
+      shopPhone: '',
+      shopAddr: '',
+      sheetUrl: '',
+      lockEnabled: false,
+      password: '1234',
+      renewalDays: 30,
+      waTemplate: DEFAULT_WA
+    }
+  };
+
+  let tempCustPhoto = '';
+  let tempProdPhotos = [];
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem('srs_shreejee_rental_v8');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        state.customers = Array.isArray(parsed.customers) ? parsed.customers : [];
+        state.settings = Object.assign({}, state.settings, parsed.settings || {});
+        state.lang = parsed.lang || 'hi';
+      } else {
+        state.customers = [
+          {
+            id: 'SRS-1001',
+            name: 'akash',
+            phone1: '8383098206',
+            phone2: '9990352166',
+            phone3: '',
+            phone4: '',
+            item: 'fridge',
+            rent: 500,
+            security: 1000,
+            startDate: '2026-09-03',
+            dueDate: '2026-09-03',
+            custPhoto: '',
+            prodPhotos: []
+          },
+          {
+            id: 'SRS-1002',
+            name: 'swati',
+            phone1: '9818307643',
+            phone2: '',
+            phone3: '',
+            phone4: '',
+            item: 'washing machine',
+            rent: 500,
+            security: 1500,
+            startDate: '2025-12-06',
+            dueDate: '2026-12-06',
+            custPhoto: '',
+            prodPhotos: []
+          }
+        ];
+        saveState();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem('srs_shreejee_rental_v8', JSON.stringify(state));
+    } catch (e) {
+      alert('Storage full! Please reduce image size or delete old photos.');
+    }
+  }
+
+  function applyTheme() {
+    const t = THEMES[state.settings.themeIndex] || THEMES[0];
+    document.documentElement.style.setProperty('--primary', t.primary);
+    document.documentElement.style.setProperty('--primary-dark', t.dark);
+    document.documentElement.style.setProperty('--primary-light', t.light);
+    document.getElementById('headerShopTitle').textContent = state.settings.shopName || 'SRS Shreejee Rental';
+
+    const wrap = document.getElementById('colorSwatches');
+    wrap.innerHTML = '';
+    THEMES.forEach((th, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch' + (idx === state.settings.themeIndex ? ' active' : '');
+      btn.style.background = th.primary;
+      btn.textContent = idx === state.settings.themeIndex ? '✓' : '';
+      btn.onclick = () => {
+        state.settings.themeIndex = idx;
+        applyTheme();
+        saveState();
+      };
+      wrap.appendChild(btn);
+    });
+  }
+
+  function todayStr() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function getStatus(dueDate) {
+    const today = todayStr();
+    if (!dueDate) return 'active';
+    if (dueDate < today) return 'overdue';
+    const diffDays = Math.ceil((new Date(dueDate) - new Date(today)) / (1000 * 60 * 60 * 24));
+    if (diffDays <= 7) return 'upcoming';
+    return 'active';
+  }
+
+  function setFilter(f) {
+    state.filter = f;
+    ['upcoming', 'overdue', 'active', 'all'].forEach(k => {
+      document.getElementById('card-' + k).classList.toggle('active', k === f);
+    });
+    renderTable();
+  }
+
+  function renderTable() {
+    const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+    let upcoming = 0, overdue = 0, active = 0, totalRent = 0;
+
+    state.customers.forEach(c => {
+      const st = getStatus(c.dueDate);
+      if (st === 'overdue') overdue++;
+      else if (st === 'upcoming') { upcoming++; active++; }
+      else active++;
+      totalRent += Number(c.rent || 0);
+    });
+
+    document.getElementById('countUpcoming').textContent = upcoming;
+    document.getElementById('countOverdue').textContent = overdue;
+    document.getElementById('countActive').textContent = active;
+    document.getElementById('sumTotal').textContent = totalRent;
+
+    const filtered = state.customers.filter(c => {
+      const st = getStatus(c.dueDate);
+      if (state.filter === 'overdue' && st !== 'overdue') return false;
+      if (state.filter === 'upcoming' && st !== 'upcoming') return false;
+      if (state.filter === 'active' && st === 'overdue') return false;
+
+      if (!q) return true;
+      const hay = [c.id, c.name, c.phone1, c.phone2, c.phone3, c.phone4, c.item].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    const headingPrefix = state.lang === 'hi' ? 'सभी ग्राहक' : 'All Customers';
+    document.getElementById('listHeading').textContent = `${headingPrefix} (${filtered.length})`;
+    document.getElementById('activeFilterLabel').textContent = state.filter.toUpperCase();
+
+    const tbody = document.getElementById('customerTbody');
+    tbody.innerHTML = '';
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;font-weight:700;">No customers found</td></tr>`;
+      return;
+    }
+
+    filtered.forEach(c => {
+      const isOver = getStatus(c.dueDate) === 'overdue';
+      const tr = document.createElement('tr');
+      if (isOver) tr.className = 'row-overdue';
+
+      const phones = [c.phone1, c.phone2, c.phone3, c.phone4].filter(Boolean)
+        .map(p => `<a href="tel:${p}" class="phone-line">${p}</a>`).join('');
+
+      const photoCount = Array.isArray(c.prodPhotos) ? c.prodPhotos.length : 0;
+      const photoChip = photoCount > 0
+        ? `<span class="photo-chip" onclick="openGallery('${c.id}')">📷 ${photoCount} Photos</span>`
+        : '';
+
+      const secChip = Number(c.security || 0) > 0
+        ? `<span class="sec-amt">Sec: ₹${c.security}</span>`
+        : '';
+
+      tr.innerHTML = `
+        <td>
+          <div class="avatar-box" onclick="openGallery('${c.id}')">
+            ${c.custPhoto ? `<img src="${c.custPhoto}" alt="pic">` : '👤'}
+          </div>
+        </td>
+        <td>
+          <span class="cid">${c.id}</span>
+          <span class="cname">${escapeHtml(c.name)}</span>
+        </td>
+        <td>${phones || '-'}</td>
+        <td>
+          <span class="item-name">${escapeHtml(c.item)}</span>
+          <span class="rent-amt">₹${c.rent}</span>
+          ${secChip}
+          ${photoChip}
+        </td>
+        <td>
+          <span class="date-line">In: ${c.startDate || '-'}</span>
+          <span class="date-line ${isOver ? 'date-due-over' : ''}">Due: ${c.dueDate || '-'}</span>
+        </td>
+        <td>
+          <div class="act-stack">
+            <button class="act-btn btn-paid" onclick="markPaid('${c.id}')">✓ Paid</button>
+            <button class="act-btn btn-wa" onclick="sendWhatsApp('${c.id}')">💬 WA</button>
+            <button class="act-btn btn-rcpt" onclick="openReceipt('${c.id}')">🧾 Receipt</button>
+            <button class="act-btn btn-edit" onclick="openEditModal('${c.id}')">✏️ Edit</button>
+            <button class="act-btn btn-del" onclick="deleteCustomer('${c.id}')">🗑 Delete</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function generateNextId() {
+    let maxNum = 1000;
+    state.customers.forEach(c => {
+      const m = String(c.id || '').match(/(\d+)$/);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > maxNum) maxNum = n;
+      }
+    });
+    return 'SRS-' + (maxNum + 1);
+  }
+
+  function openAddModal() {
+    document.getElementById('custModalTitle').textContent = '+ Add Customer';
+    document.getElementById('editingCustomerId').value = '';
+    document.getElementById('customerForm').reset();
+    document.getElementById('fId').value = generateNextId();
+    const today = todayStr();
+    document.getElementById('fStart').value = today;
+    const due = new Date();
+    due.setDate(due.getDate() + Number(state.settings.renewalDays || 30));
+    document.getElementById('fDue').value = due.toISOString().split('T')[0];
+
+    tempCustPhoto = '';
+    tempProdPhotos = [];
+    renderFormPhotoPreviews();
+    document.getElementById('customerModal').classList.add('open');
+  }
+
+  // Unique Customer ID-locked Edit function so wrong customer is never edited
+  function openEditModal(customerId) {
+    const cust = state.customers.find(c => c.id === customerId);
+    if (!cust) return;
+
+    document.getElementById('custModalTitle').textContent = `✏️ Edit Customer (${cust.id})`;
+    document.getElementById('editingCustomerId').value = cust.id;
+    document.getElementById('fId').value = cust.id;
+    document.getElementById('fName').value = cust.name || '';
+    document.getElementById('fPhone1').value = cust.phone1 || '';
+    document.getElementById('fPhone2').value = cust.phone2 || '';
+    document.getElementById('fPhone3').value = cust.phone3 || '';
+    document.getElementById('fPhone4').value = cust.phone4 || '';
+    document.getElementById('fItem').value = cust.item || '';
+    document.getElementById('fRent').value = cust.rent || '';
+    document.getElementById('fSecurity').value = cust.security || '';
+    document.getElementById('fStart').value = cust.startDate || '';
+    document.getElementById('fDue').value = cust.dueDate || '';
+
+    document.getElementById('fCustPhoto').value = '';
+    document.getElementById('fProdPhotos').value = '';
+    tempCustPhoto = cust.custPhoto || '';
+    tempProdPhotos = Array.isArray(cust.prodPhotos) ? [...cust.prodPhotos] : [];
+    renderFormPhotoPreviews();
+    document.getElementById('customerModal').classList.add('open');
+  }
+
+  function closeCustomerModal() {
+    document.getElementById('customerModal').classList.remove('open');
+  }
+
+  function compressImage(file, maxWidth = 700, quality = 0.72) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width, h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleCustPhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    tempCustPhoto = await compressImage(file, 400, 0.75);
+    renderFormPhotoPreviews();
+  }
+
+  async function handleProdPhotos(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remaining = 15 - tempProdPhotos.length;
+    if (remaining <= 0) {
+      alert('अधिकतम 15 फोटो ही जोड़ सकते हैं (Max 15 photos allowed).');
+      return;
+    }
+    const slice = files.slice(0, remaining);
+    for (const f of slice) {
+      const dataUrl = await compressImage(f, 700, 0.7);
+      tempProdPhotos.push(dataUrl);
+    }
+    if (files.length > remaining) {
+      alert(`केवल ${remaining} फोटो और जोड़े गए (कुल सीमा 15 है)।`);
+    }
+    e.target.value = '';
+    renderFormPhotoPreviews();
+  }
+
+  function removeProdPhoto(idx) {
+    tempProdPhotos.splice(idx, 1);
+    renderFormPhotoPreviews();
+  }
+
+  function renderFormPhotoPreviews() {
+    const cPrev = document.getElementById('custPhotoPreview');
+    cPrev.innerHTML = tempCustPhoto
+      ? `<div style="display:flex;align-items:center;gap:8px;"><img src="${tempCustPhoto}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;"><button type="button" class="act-btn btn-del" onclick="tempCustPhoto='';renderFormPhotoPreviews()">Remove</button></div>`
+      : '';
+
+    document.getElementById('prodPhotoCount').textContent = `${tempProdPhotos.length} / 15 photos selected`;
+    const grid = document.getElementById('prodThumbs');
+    grid.innerHTML = '';
+    tempProdPhotos.forEach((src, i) => {
+      const div = document.createElement('div');
+      div.className = 'thumb-item';
+      div.innerHTML = `<img src="${src}"><button type="button" class="thumb-rm" onclick="removeProdPhoto(${i})">✕</button>`;
+      grid.appendChild(div);
+    });
+  }
+
+  function saveCustomer(e) {
+    e.preventDefault();
+    const editingId = document.getElementById('editingCustomerId').value;
+    const record = {
+      id: document.getElementById('fId').value,
+      name: document.getElementById('fName').value.trim(),
+      phone1: document.getElementById('fPhone1').value.trim(),
+      phone2: document.getElementById('fPhone2').value.trim(),
+      phone3: document.getElementById('fPhone3').value.trim(),
+      phone4: document.getElementById('fPhone4').value.trim(),
+      item: document.getElementById('fItem').value.trim(),
+      rent: Number(document.getElementById('fRent').value || 0),
+      security: Number(document.getElementById('fSecurity').value || 0),
+      startDate: document.getElementById('fStart').value,
+      dueDate: document.getElementById('fDue').value,
+      custPhoto: tempCustPhoto,
+      prodPhotos: [...tempProdPhotos]
+    };
+
+    if (editingId) {
+      const idx = state.customers.findIndex(c => c.id === editingId);
+      if (idx !== -1) {
+        state.customers[idx] = record;
+      }
+    } else {
+      state.customers.unshift(record);
+    }
+
+    saveState();
+    syncToSheet('save', record);
+    closeCustomerModal();
+    renderTable();
+  }
+
+  function deleteCustomer(customerId) {
+    const cust = state.customers.find(c => c.id === customerId);
+    if (!cust) return;
+    if (!confirm(`क्या आप वाकई ${cust.name} (${cust.id}) को Delete करना चाहते हैं?`)) return;
+    state.customers = state.customers.filter(c => c.id !== customerId);
+    saveState();
+    syncToSheet('delete', { id: customerId });
+    renderTable();
+  }
+
+  function markPaid(customerId) {
+    const idx = state.customers.findIndex(c => c.id === customerId);
+    if (idx === -1) return;
+    const c = state.customers[idx];
+    const days = Number(state.settings.renewalDays || 30);
+    const base = c.dueDate ? new Date(c.dueDate) : new Date();
+    base.setDate(base.getDate() + days);
+    c.dueDate = base.toISOString().split('T')[0];
+    saveState();
+    syncToSheet('save', c);
+    renderTable();
+    alert(`✅ ${c.name} का किराया Paid मार्क हो गया! नई Due Date: ${c.dueDate}`);
+  }
+
+  function buildWaMessage(c) {
+    const tpl = state.settings.waTemplate || DEFAULT_WA;
+    return tpl
+      .replace(/\{name\}/g, c.name || '')
+      .replace(/\{item\}/g, c.item || '')
+      .replace(/\{rent\}/g, c.rent || 0)
+      .replace(/\{security\}/g, c.security || 0)
+      .replace(/\{due\}/g, c.dueDate || '');
+  }
+
+  function sendWhatsApp(customerId) {
+    const c = state.customers.find(x => x.id === customerId);
+    if (!c) return;
+    let phone = String(c.phone1 || '').replace(/\D/g, '');
+    if (phone.length === 10) phone = '91' + phone;
+    const msg = encodeURIComponent(buildWaMessage(c));
+    window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+  }
+
+  function openReceipt(customerId) {
+    const c = state.customers.find(x => x.id === customerId);
+    if (!c) return;
+    document.getElementById('rShopName').textContent = state.settings.shopName || 'SRS Shreejee Rental';
+    const contactParts = [state.settings.shopPhone, state.settings.shopAddr].filter(Boolean);
+    document.getElementById('rShopContact').textContent = contactParts.join(' | ');
+
+    const total = Number(c.rent || 0) + Number(c.security || 0);
+    document.getElementById('receiptBody').innerHTML = `
+      <div class="rcpt-row"><span>Receipt Date:</span><strong>${todayStr()}</strong></div>
+      <div class="rcpt-row"><span>Customer ID:</span><strong>${c.id}</strong></div>
+      <div class="rcpt-row"><span>Customer Name:</span><strong>${escapeHtml(c.name)}</strong></div>
+      <div class="rcpt-row"><span>Phone:</span><strong>${escapeHtml(c.phone1)}</strong></div>
+      <div class="rcpt-row"><span>Rental Item:</span><strong>${escapeHtml(c.item)}</strong></div>
+      <div class="rcpt-row"><span>Start Date:</span><strong>${c.startDate || '-'}</strong></div>
+      <div class="rcpt-row"><span>Next Due Date:</span><strong>${c.dueDate || '-'}</strong></div>
+      <div class="rcpt-row"><span>Monthly Rent:</span><strong>₹${c.rent || 0}</strong></div>
+      <div class="rcpt-row"><span>Security Deposit:</span><strong>₹${c.security || 0}</strong></div>
+      <div class="rcpt-row rcpt-total"><span>Total Payable / Received:</span><span>₹${total}</span></div>
+    `;
+
+    document.getElementById('rWaShareBtn').onclick = () => {
+      let phone = String(c.phone1 || '').replace(/\D/g, '');
+      if (phone.length === 10) phone = '91' + phone;
+      const text = encodeURIComponent(
+        `*${state.settings.shopName || 'SRS Shreejee Rental'} - RECEIPT*
+` +
+        `ID: ${c.id}
+Name: ${c.name}
+Item: ${c.item}
+Rent: ₹${c.rent}
+Security: ₹${c.security || 0}
+Start: ${c.startDate}
+Due Date: ${c.dueDate}
+Total: ₹${total}`
+      );
+      window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
+    };
+
+    document.getElementById('receiptModal').classList.add('open');
+  }
+
+  function openGallery(customerId) {
+    const c = state.customers.find(x => x.id === customerId);
+    if (!c) return;
+    const pics = [];
+    if (c.custPhoto) pics.push(c.custPhoto);
+    if (Array.isArray(c.prodPhotos)) pics.push(...c.prodPhotos);
+    if (!pics.length) {
+      alert('इस ग्राहक की कोई फोटो अपलोड नहीं है।');
+      return;
+    }
+    document.getElementById('galleryTitle').textContent = `${c.name} (${c.id}) - ${pics.length} Photos`;
+    const grid = document.getElementById('galleryGrid');
+    grid.innerHTML = pics.map(src => `<img src="${src}" onclick="window.open('${src}','_blank')">`).join('');
+    document.getElementById('galleryModal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  // Language Toggle
+  function toggleLang() {
+    state.lang = state.lang === 'hi' ? 'en' : 'hi';
+    document.getElementById('langBtn').textContent = state.lang === 'hi' ? '🌐 EN' : '🌐 HI';
+    document.querySelectorAll('[data-hi]').forEach(el => {
+      el.textContent = el.getAttribute('data-' + state.lang);
+    });
+    document.getElementById('searchInput').placeholder = state.lang === 'hi'
+      ? 'नाम, ID, फोन या सामान खोजें...'
+      : 'Search name, ID, phone or item...';
+    saveState();
+    renderTable();
+  }
+
+  // Settings View Toggle
+  function toggleSettings() {
+    const dash = document.getElementById('dashboardView');
+    const set = document.getElementById('settingsView');
+    const btn = document.getElementById('settingsNavBtn');
+    const opening = !set.classList.contains('open');
+    if (opening) {
+      dash.style.display = 'none';
+      set.classList.add('open');
+      btn.textContent = '← Back';
+      populateSettingsForm();
+    } else {
+      set.classList.remove('open');
+      dash.style.display = 'block';
+      btn.textContent = '⚙️ Settings';
+    }
+  }
+
+  function populateSettingsForm() {
+    document.getElementById('setShopName').value = state.settings.shopName || 'SRS Shreejee Rental';
+    document.getElementById('setShopPhone').value = state.settings.shopPhone || '';
+    document.getElementById('setShopAddr').value = state.settings.shopAddr || '';
+    document.getElementById('setSheetUrl').value = state.settings.sheetUrl || '';
+    document.getElementById('setRenewalDays').value = state.settings.renewalDays || 30;
+    document.getElementById('setWaTemplate').value = state.settings.waTemplate || DEFAULT_WA;
+    updateLockButtonUI();
+  }
+
+  function saveShopTheme() {
+    state.settings.shopName = document.getElementById('setShopName').value.trim() || 'SRS Shreejee Rental';
+    state.settings.shopPhone = document.getElementById('setShopPhone').value.trim();
+    state.settings.shopAddr = document.getElementById('setShopAddr').value.trim();
+    applyTheme();
+    saveState();
+    alert('✅ Theme & Shop Details Saved!');
+  }
+
+  function saveSheetUrl() {
+    state.settings.sheetUrl = document.getElementById('setSheetUrl').value.trim();
+    saveState();
+    alert('✅ Google Sheet URL Saved!');
+  }
+
+  async function syncToSheet(action, payload) {
+    const url = state.settings.sheetUrl;
+    const badge = document.getElementById('syncBadge');
+    if (!url) {
+      badge.textContent = '● Live Sync';
+      return;
+    }
+    try {
+      badge.textContent = '↻ Syncing...';
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, data: payload, all: state.customers })
+      });
+      badge.textContent = '● Live Sync';
+    } catch (e) {
+      badge.textContent = '● Sync Ready';
+    }
+  }
+
+  function forceSync() {
+    syncToSheet('full_sync', state.customers);
+    alert('✅ Live Sync Triggered!');
+  }
+
+  function updateLockButtonUI() {
+    const btn = document.getElementById('toggleLockBtn');
+    btn.textContent = state.settings.lockEnabled
+      ? '🔒 Lock: ON (बंद करें)'
+      : '🔓 Lock: OFF (चालू करें)';
+  }
+
+  function togglePasswordLock() {
+    state.settings.lockEnabled = !state.settings.lockEnabled;
+    saveState();
+    updateLockButtonUI();
+    alert(state.settings.lockEnabled ? '🔒 Password Lock ON हो गया है।' : '🔓 Password Lock OFF हो गया है।');
+  }
+
+  function changePassword() {
+    const np = prompt('नया पासवर्ड दर्ज करें (Enter new password):', state.settings.password || '1234');
+    if (np && np.trim()) {
+      state.settings.password = np.trim();
+      saveState();
+      alert('✅ नया पासवर्ड सेव हो गया!');
+    }
+  }
+
+  function unlockApp() {
+    const val = document.getElementById('unlockPassInput').value;
+    if (val === (state.settings.password || '1234')) {
+      document.getElementById('lockScreen').classList.remove('open');
+    } else {
+      document.getElementById('lockErr').textContent = '❌ गलत पासवर्ड! कृपया सही पासवर्ड डालें।';
+    }
+  }
+
+  function savePreferences() {
+    state.settings.renewalDays = Number(document.getElementById('setRenewalDays').value || 30);
+    state.settings.waTemplate = document.getElementById('setWaTemplate').value || DEFAULT_WA;
+    saveState();
+    alert('✅ Preferences Saved!');
+  }
+
+  function downloadBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `SRS_Shreejee_Rental_Backup_${todayStr()}.json`;
+    a.click();
+  }
+
+  function restoreBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (Array.isArray(data.customers)) {
+          state.customers = data.customers;
+          if (data.settings) state.settings = Object.assign({}, state.settings, data.settings);
+          saveState();
+          applyTheme();
+          renderTable();
+          alert('✅ Backup सफलतापूर्वक Restore हो गया!');
+        }
+      } catch (err) {
+        alert('❌ Invalid Backup File');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearCacheReload() {
+    if (!confirm('क्या आप वाकई Local Cache साफ़ करके ऐप रीलोड करना चाहते हैं?')) return;
+    localStorage.removeItem('srs_shreejee_rental_v8');
+    location.reload();
+  }
+
+  // Initialize
+  loadState();
+  applyTheme();
+  if (state.settings.lockEnabled) {
+    document.getElementById('lockScreen').classList.add('open');
+  }
+  renderTable();
+</script>
+</body>
+</html>
