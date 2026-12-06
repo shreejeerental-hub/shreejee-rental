@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRS Shreejee Rental</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-light: #3b82f6;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 30px; }
+
+    /* Lock Screen */
+    #lockScreen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, var(--primary-dark), #0f172a);
+      display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+    }
+    .lock-box {
+      background: #fff; padding: 28px 22px; border-radius: 18px; width: 100%; max-width: 350px;
+      text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+    }
+    .lock-box h2 { margin-bottom: 6px; color: var(--primary-dark); font-size: 20px; }
+    .lock-box p { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .lock-box input {
+      width: 100%; padding: 12px; font-size: 20px; text-align: center; letter-spacing: 5px;
+      border: 2px solid var(--border); border-radius: 12px; margin-bottom: 12px; outline: none;
+    }
+    .lock-box input:focus { border-color: var(--primary); }
+    .lock-box button {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none;
+      border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    #lockError { color: var(--danger); font-size: 13px; margin-top: 8px; display: none; font-weight: 600; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary-light));
+      color: #fff; padding: 16px 16px 18px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    }
+    .brand { font-size: 21px; font-weight: 800; margin-bottom: 12px; letter-spacing: 0.2px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sync-badge {
+      background: #16a34a; color: #fff; padding: 6px 12px; border-radius: 20px;
+      font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15); cursor: pointer;
+    }
+    .sync-badge.offline { background: #dc2626; }
+    .sync-badge.syncing { background: #d97706; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+    .hdr-btn {
+      background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.25);
+      color: #fff; padding: 6px 12px; border-radius: 10px; font-size: 13px;
+      cursor: pointer; font-weight: 700; backdrop-filter: blur(4px);
+    }
+    .hdr-btn:hover { background: rgba(255,255,255,0.32); }
+
+    /* Container & 4 Stat Cards */
+    .container { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 8px; margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--card); padding: 10px 6px; border-radius: 12px; text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-top: 4px solid var(--primary);
+    }
+    .stat-card.upcoming { border-top-color: #94a3b8; }
+    .stat-card.overdue { border-top-color: #ef4444; }
+    .stat-card.active { border-top-color: #22c55e; }
+    .stat-card.total { border-top-color: var(--primary); border: 1.5px solid var(--primary-light); border-top-width: 4px; }
+    .stat-title { font-size: 11.5px; color: #334155; font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+    .stat-val { font-size: 20px; font-weight: 800; color: #0f172a; }
+
+    /* Toolbar */
+    .toolbar {
+      display: grid; grid-template-columns: 1fr 1.2fr;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .btn-add {
+      background: #16a34a; color: #fff; border: none; padding: 12px 14px;
+      border-radius: 12px; font-size: 14.5px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 3px 8px rgba(22,163,74,0.25); display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .search-input {
+      width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1;
+      border-radius: 12px; font-size: 13.5px; background: #fff; outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    /* Card Wrapper & Table */
+    .list-card {
+      background: var(--card); border-radius: 16px; padding: 14px 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .list-heading { font-size: 16px; font-weight: 800; color: var(--primary-dark); margin-bottom: 10px; padding-left: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    th {
+      background: #eff6ff; color: var(--primary-dark); font-weight: 800;
+      padding: 10px 8px; text-align: left; font-size: 12.5px; border-bottom: 2px solid #dbeafe;
+    }
+    td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #f1f5f9; font-size: 13px; vertical-align: top; }
+    tr.row-overdue { background: #fef2f2; }
+    .cust-pic {
+      width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+      background: #dbeafe; color: var(--primary-dark); display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 15px;
+    }
+    .id-text { color: var(--primary); font-weight: 800; font-size: 12.5px; display: block; }
+    .name-text { font-weight: 800; color: #0f172a; font-size: 14px; }
+    .rent-text { color: #16a34a; font-weight: 800; font-size: 13.5px; display: block; margin-top: 2px; }
+    .sec-badge {
+      display: inline-block; background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff;
+      padding: 2px 7px; border-radius: 8px; font-size: 11px; font-weight: 700; margin-top: 4px;
+    }
+    .due-overdue { color: #dc2626; font-weight: 800; }
+    .due-normal { color: #0f172a; font-weight: 700; }
+
+    /* Vertical Action Buttons */
+    .act-col { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+    .act-btn {
+      border: none; padding: 6px 10px; border-radius: 8px; font-size: 12px;
+      cursor: pointer; font-weight: 700; color: #fff; min-width: 66px; text-align: center;
+    }
+    .btn-paid { background: #16a34a; }
+    .btn-wa { background: #10b981; }
+    .btn-photos { background: #7c3aed; }
+    .btn-edit { background: #f59e0b; min-width: 36px; padding: 6px 8px; }
+    .btn-del { background: #ef4444; min-width: 36px; padding: 6px 8px; }
+
+    /* Modals */
+    .modal {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none;
+      align-items: center; justify-content: center; z-index: 1000; padding: 12px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      background: #fff; border-radius: 18px; width: 100%; max-width: 480px;
+      max-height: 92vh; overflow-y: auto; padding: 20px 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { font-size: 19px; font-weight: 800; color: #0f172a; }
+    .close-btn {
+      background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 8px;
+      font-size: 16px; font-weight: 700; cursor: pointer; color: #334155;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: #1e293b; }
+    .form-group input, .form-group textarea {
+      width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 12px;
+      font-size: 14.5px; background: #fff; outline: none;
+    }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--primary); }
+    .form-group input[readonly] { background: #e2e8f0; color: var(--primary-dark); font-weight: 800; border-color: #cbd5e1; }
+
+    /* Highlighted Security Box inside Add Customer Popup */
+    .security-card {
+      background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 14px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .security-card-title { font-size: 13.5px; font-weight: 800; color: #5b21b6; margin-bottom: 8px; }
+
+    .modal-footer { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+    .btn-save-full {
+      width: 100%; background: #16a34a; color: #fff; border: none; padding: 14px;
+      border-radius: 12px; font-size: 15.5px; font-weight: 800; cursor: pointer;
+    }
+    .btn-cancel-full {
+      width: 100%; background: #64748b; color: #fff; border: none; padding: 13px;
+      border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Settings Sections */
+    .settings-sec {
+      background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px;
+      border-radius: 14px; margin-bottom: 14px;
+    }
+    .settings-sec h4 { margin-bottom: 10px; font-size: 15px; font-weight: 800; color: var(--primary-dark); }
+    .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .btn-green { background: #16a34a; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13.5px; }
+    .btn-blue { background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13.5px; }
+    .btn-dark { background: #475569; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13.5px; width: 100%; margin-top: 8px; }
+    .btn-cyan { background: #0284c7; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13.5px; text-align: center; }
+    .btn-teal { background: #0d9488; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13.5px; text-align: center; }
+    .btn-red { background: #dc2626; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13.5px; width: 100%; margin-top: 10px; }
+
+    /* Theme Color Swatches */
+    .color-swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+    .swatch {
+      width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff;
+      box-shadow: 0 0 0 2px #cbd5e1; cursor: pointer; transition: transform 0.15s;
+    }
+    .swatch.active { box-shadow: 0 0 0 3px #0f172a; transform: scale(1.1); }
+
+    .photo-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+    .photo-gallery img { width: 100%; height: 110px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+  <!-- Lock Screen -->
+  <div id="lockScreen" style="display:none;">
+    <div class="lock-box">
+      <h2>🔒 SRS Shreejee Rental</h2>
+      <p>Default Password: 1234</p>
+      <input type="password" id="unlockInput" placeholder="••••" />
+      <button onclick="unlockApp()">Unlock करें</button>
+      <div id="lockError">गलत पासवर्ड!</div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">SRS Shreejee Rental</div>
+    <div class="header-actions">
+      <div class="sync-badge" id="syncBadge" onclick="syncFromCloud()"><span class="dot"></span> <span id="syncText">Live Sync</span></div>
+      <button class="hdr-btn" onclick="toggleLang()" id="langBtn">🌐 EN</button>
+      <button class="hdr-btn" onclick="openModal('settingsModal')">⚙ Settings</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 4 Dashboard Stat Cards -->
+    <div class="stats-grid">
+      <div class="stat-card upcoming">
+        <div class="stat-title" data-hi="⏳ आने वाला" data-en="⏳ Upcoming">⏳ आने वाला</div>
+        <div class="stat-val" id="statUpcoming">0</div>
+      </div>
+      <div class="stat-card overdue">
+        <div class="stat-title" data-hi="⚠ बकाया" data-en="⚠ Overdue">⚠ बकाया</div>
+        <div class="stat-val" id="statOverdue">0</div>
+      </div>
+      <div class="stat-card active">
+        <div class="stat-title" data-hi="✅ चालू" data-en="✅ Active">✅ चालू</div>
+        <div class="stat-val" id="statActive">0</div>
+      </div>
+      <div class="stat-card total">
+        <div class="stat-title" data-hi="💰 कुल ₹" data-en="💰 Total ₹">💰 कुल ₹</div>
+        <div class="stat-val" id="statTotal">0</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <button class="btn-add" onclick="openAddModal()">+ Add Customer</button>
+      <input type="text" class="search-input" id="searchInput" onkeyup="renderTable()" placeholder="🔍 नाम, ID, फोन या सामान खोजें..." />
+    </div>
+
+    <!-- All Customers List Card -->
+    <div class="list-card">
+      <div class="list-heading" id="listHeading">सभी ग्राहक (0)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pic</th>
+              <th>ID & Name</th>
+              <th>Phones (1-4)</th>
+              <th>Item / Rent</th>
+              <th>Dates</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="customerTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Customer Modal -->
+  <div class="modal" id="customerModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="custModalTitle">+ Add Customer</h3>
+        <button class="close-btn" onclick="closeModal('customerModal')">✕</button>
+      </div>
+      <form id="customerForm" onsubmit="saveCustomer(event)">
+        <input type="hidden" id="editIndex" value="-1" />
+
+        <div class="form-group">
+          <label>Customer ID (Auto)</label>
+          <input type="text" id="custId" readonly />
+        </div>
+        <div class="form-group">
+          <input type="text" id="custName" required placeholder="Customer Name *" />
+        </div>
+        <div class="form-group">
+          <input type="tel" id="phone1" required placeholder="Phone / WhatsApp 1 *" />
+        </div>
+        <div class="form-group">
+          <input type="tel" id="phone2" placeholder="Phone Number 2" />
+        </div>
+        <div class="form-group">
+          <input type="tel" id="phone3" placeholder="Phone Number 3" />
+        </div>
+        <div class="form-group">
+          <input type="tel" id="phone4" placeholder="Phone Number 4" />
+        </div>
+        <div class="form-group">
+          <input type="text" id="itemName" required placeholder="Rental Item *" />
+        </div>
+        <div class="form-group">
+          <input type="number" id="rentAmount" required placeholder="Rent Amount (₹) *" />
+        </div>
+
+        <!-- NEW SECURITY OPTION IN ADD CUSTOMER POPUP -->
+        <div class="security-card">
+          <div class="security-card-title">🛡️ Security Deposit (सुरक्षा जमा)</div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <input type="number" id="securityAmount" placeholder="Security Amount (₹) (जैसे: 2000)" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <input type="text" id="securityNote" placeholder="Security Details (Cash / Aadhar / Cheque)" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Start Date *</label>
+          <input type="date" id="startDate" required />
+        </div>
+        <div class="form-group">
+          <label>Due Date *</label>
+          <input type="date" id="dueDate" required />
+        </div>
+        <div class="form-group">
+          <label>Customer Photo</label>
+          <input type="file" id="custPhotoInput" accept="image/*" />
+        </div>
+        <div class="form-group">
+          <label>Product Photos (अधिकतम 15 फोटो तक)</label>
+          <input type="file" id="prodPhotosInput" accept="image/*" multiple onchange="updatePhotoCount()" />
+          <small id="photoCountText" style="color:var(--muted); display:block; margin-top:4px;">0 / 15 photos selected</small>
+        </div>
+
+        <div class="modal-footer">
+          <button type="submit" class="btn-save-full">Save Customer</button>
+          <button type="button" class="btn-cancel-full" onclick="closeModal('customerModal')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Product Photos Viewer Modal -->
+  <div class="modal" id="photosModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Product Photos</h3>
+        <button class="close-btn" onclick="closeModal('photosModal')">✕</button>
+      </div>
+      <div class="photo-gallery" id="photosGallery"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙ App Settings (सेटिंग्स)</h3>
+        <button class="close-btn" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+
+      <!-- Theme Color Picker -->
+      <div class="settings-sec">
+        <h4>🎨 App Theme Color (रंग बदलें)</h4>
+        <div class="color-swatches" id="colorSwatches">
+          <div class="swatch" data-theme="blue" style="background:#1d4ed8;" onclick="setTheme('blue')" title="Royal Blue"></div>
+          <div class="swatch" data-theme="green" style="background:#15803d;" onclick="setTheme('green')" title="Emerald Green"></div>
+          <div class="swatch" data-theme="purple" style="background:#6d28d9;" onclick="setTheme('purple')" title="Royal Purple"></div>
+          <div class="swatch" data-theme="red" style="background:#b91c1c;" onclick="setTheme('red')" title="Crimson Red"></div>
+          <div class="swatch" data-theme="orange" style="background:#c2410c;" onclick="setTheme('orange')" title="Sunset Orange"></div>
+          <div class="swatch" data-theme="dark" style="background:#1e293b;" onclick="setTheme('dark')" title="Dark Slate"></div>
+        </div>
+      </div>
+
+      <div class="settings-sec">
+        <h4>🔄 Google Sheet Live Sync</h4>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Web App URL (सभी फोन में ऑटो-कनेक्ट):</label>
+          <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/..." />
+        </div>
+        <div class="btn-row-2">
+          <button class="btn-green" onclick="saveSheetUrl()">Save URL</button>
+          <button class="btn-blue" onclick="syncFromCloud()">↻ Force Sync Now</button>
+        </div>
+      </div>
+
+      <div class="settings-sec">
+        <h4>🔒 Security & Password Lock</h4>
+        <button class="btn-blue" style="width:100%;" id="toggleLockBtn" onclick="toggleLock()">🔓 Lock: OFF (चालू करें)</button>
+        <button class="btn-dark" onclick="changePassword()">🔑 Change Password (पासवर्ड बदलें)</button>
+      </div>
+
+      <div class="settings-sec">
+        <h4>📅 Rent Renewal & WhatsApp Message</h4>
+        <div class="form-group">
+          <label>✅ Paid दबाने पर कितने दिन आगे बढ़ें (Default 30):</label>
+          <input type="number" id="renewDaysInput" value="30" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>WhatsApp रिमाइंडर मैसेज टेम्पलेट:</label>
+          <textarea id="waTemplateInput" rows="3">नमस्ते {name}, SRS Shreejee Rental से आपके सामान ({item}) का किराया ₹{rent} (Security: ₹{security}) तारीख {due} को देय (Due) है। कृपया समय पर भुगतान करें।</textarea>
+        </div>
+        <button class="btn-blue" style="width:100%; margin-top:10px;" onclick="savePreferences()">Save Preferences</button>
+      </div>
+
+      <div class="settings-sec">
+        <h4>💾 Backup & Maintenance</h4>
+        <div class="btn-row-2" style="margin-top:0;">
+          <button class="btn-cyan" onclick="downloadBackup()">⬇ Download Backup</button>
+          <label class="btn-teal" style="cursor:pointer;">⬆ Restore Backup <input type="file" accept=".json" hidden onchange="restoreBackup(event)" /></label>
+        </div>
+        <button class="btn-red" onclick="clearCache()">🗑 Clear Local Cache & Reload</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Pre-configured Default Google Apps Script URL so any phone auto-connects immediately
+    const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyyIeiSmi7FgfyIluAqxzxheeLhpG7PSMa4CW9YslCgmkmNxe7-h8a2YpFsKyNkjESc/exec";
+
+    const THEMES = {
+      blue:   { primary: '#1d4ed8', dark: '#1e3a8a', light: '#3b82f6' },
+      green:  { primary: '#15803d', dark: '#14532d', light: '#22c55e' },
+      purple: { primary: '#6d28d9', dark: '#4c1d95', light: '#8b5cf6' },
+      red:    { primary: '#b91c1c', dark: '#7f1d1d', light: '#ef4444' },
+      orange: { primary: '#c2410c', dark: '#7c2d12', light: '#f97316' },
+      dark:   { primary: '#334155', dark: '#0f172a', light: '#475569' }
+    };
+
+    function formatDateStr(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s.split('T')[0];
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function normalizeRecord(raw) {
+      let prodPhotos = [];
+      const rawPm = raw.pm !== undefined ? raw.pm : raw.prodPhotos;
+      if (Array.isArray(rawPm)) {
+        prodPhotos = rawPm;
+      } else if (typeof rawPm === 'string' && rawPm.trim()) {
+        try {
+          const parsed = JSON.parse(rawPm);
+          prodPhotos = Array.isArray(parsed) ? parsed : [rawPm];
+        } catch {
+          prodPhotos = rawPm.split('|||').filter(Boolean);
+        }
+      }
+
+      return {
+        id: raw.id || Date.now(),
+        pr: raw.pr || 'Person 1',
+        ci: String(raw.ci || raw.custId || '').trim(),
+        cn: String(raw.cn || raw.name || '').trim(),
+        p1: String(raw.p1 || raw.phone1 || '').trim(),
+        p2: String(raw.p2 || raw.phone2 || '').trim(),
+        p3: String(raw.p3 || raw.phone3 || '').trim(),
+        p4: String(raw.p4 || raw.phone4 || '').trim(),
+        it: String(raw.it || raw.item || '').trim(),
+        rt: Number(raw.rt !== undefined ? raw.rt : raw.rent) || 0,
+        sc: Number(raw.sc !== undefined ? raw.sc : raw.security) || 0,
+        sn: String(raw.sn || raw.securityNote || '').trim(),
+        sd: formatDateStr(raw.sd || raw.startDate),
+        dd: formatDateStr(raw.dd || raw.dueDate),
+        im: String(raw.im || raw.custPhoto || ''),
+        pm: prodPhotos
+      };
+    }
+
+    function toSheetPayload(c) {
+      return {
+        id: c.id,
+        pr: c.pr || 'Person 1',
+        ci: c.ci,
+        cn: c.cn,
+        p1: c.p1,
+        p2: c.p2,
+        p3: c.p3,
+        p4: c.p4,
+        it: c.it,
+        rt: c.rt,
+        sc: c.sc || 0,
+        sn: c.sn || '',
+        sd: c.sd,
+        dd: c.dd,
+        im: c.im || '',
+        pm: Array.isArray(c.pm) && c.pm.length ? JSON.stringify(c.pm) : ''
+      };
+    }
+
+    let rawStored = JSON.parse(localStorage.getItem('srs_customers') || '[]');
+    let customers = Array.isArray(rawStored) ? rawStored.map(normalizeRecord) : [];
+
+    let savedSettings = JSON.parse(localStorage.getItem('srs_settings') || '{}');
+    let settings = {
+      sheetUrl: savedSettings.sheetUrl || DEFAULT_SHEET_URL,
+      lockEnabled: savedSettings.lockEnabled || false,
+      password: savedSettings.password || '1234',
+      renewDays: savedSettings.renewDays || 30,
+      theme: savedSettings.theme || 'blue',
+      waTemplate: savedSettings.waTemplate || 'नमस्ते {name}, SRS Shreejee Rental से आपके सामान ({item}) का किराया ₹{rent} (Security: ₹{security}) तारीख {due} को देय (Due) है। कृपया समय पर भुगतान करें।',
+      lang: savedSettings.lang || 'hi'
+    };
+    localStorage.setItem('srs_settings', JSON.stringify(settings));
+
+    window.onload = () => {
+      applyTheme(settings.theme || 'blue');
+      if (settings.lockEnabled) document.getElementById('lockScreen').style.display = 'flex';
+      document.getElementById('sheetUrlInput').value = settings.sheetUrl || DEFAULT_SHEET_URL;
+      document.getElementById('renewDaysInput').value = settings.renewDays || 30;
+      document.getElementById('waTemplateInput').value = settings.waTemplate;
+      updateLockBtnUI();
+      applyLang();
+      renderTable();
+      if (settings.sheetUrl) syncFromCloud();
+    };
+
+    function setTheme(name) {
+      settings.theme = name;
+      saveSettings();
+      applyTheme(name);
+    }
+
+    function applyTheme(name) {
+      const t = THEMES[name] || THEMES.blue;
+      document.documentElement.style.setProperty('--primary', t.primary);
+      document.documentElement.style.setProperty('--primary-dark', t.dark);
+      document.documentElement.style.setProperty('--primary-light', t.light);
+      document.querySelectorAll('.swatch').forEach(s => {
+        s.classList.toggle('active', s.dataset.theme === name);
+      });
+    }
+
+    function unlockApp() {
+      const val = document.getElementById('unlockInput').value;
+      if (val === settings.password) {
+        document.getElementById('lockScreen').style.display = 'none';
+      } else {
+        document.getElementById('lockError').style.display = 'block';
+      }
+    }
+
+    function toggleLock() {
+      settings.lockEnabled = !settings.lockEnabled;
+      saveSettings();
+      updateLockBtnUI();
+    }
+
+    function updateLockBtnUI() {
+      const btn = document.getElementById('toggleLockBtn');
+      btn.textContent = settings.lockEnabled ? '🔒 Lock: ON (बंद करें)' : '🔓 Lock: OFF (चालू करें)';
+    }
+
+    function changePassword() {
+      const np = prompt('नया पासवर्ड डालें:');
+      if (np && np.trim()) {
+        settings.password = np.trim();
+        saveSettings();
+        alert('पासवर्ड बदल दिया गया है!');
+      }
+    }
+
+    function toggleLang() {
+      settings.lang = settings.lang === 'hi' ? 'en' : 'hi';
+      saveSettings();
+      applyLang();
+      renderTable();
+    }
+
+    function applyLang() {
+      document.getElementById('langBtn').textContent = settings.lang === 'hi' ? '🌐 EN' : '🌐 HI';
+      document.querySelectorAll('[data-hi]').forEach(el => {
+        el.textContent = el.getAttribute('data-' + settings.lang);
+      });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function getNextId() {
+      let maxNum = 1000;
+      customers.forEach(c => {
+        const m = String(c.ci || '').match(/(\d+)/);
+        if (m && Number(m[1]) > maxNum) maxNum = Number(m[1]);
+      });
+      return 'SRS-' + (maxNum + 1);
+    }
+
+    function openAddModal() {
+      document.getElementById('customerForm').reset();
+      document.getElementById('editIndex').value = -1;
+      document.getElementById('custModalTitle').textContent = '+ Add Customer';
+      document.getElementById('custId').value = getNextId();
+      document.getElementById('photoCountText').textContent = '0 / 15 photos selected';
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('startDate').value = today;
+      openModal('customerModal');
+    }
+
+    function updatePhotoCount() {
+      const files = document.getElementById('prodPhotosInput').files;
+      const count = Math.min(files.length, 15);
+      document.getElementById('photoCountText').textContent = `${count} / 15 photos selected`;
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function saveCustomer(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('editIndex').value);
+      const existing = idx >= 0 ? customers[idx] : {};
+
+      let custPhoto = existing.im || '';
+      const custFile = document.getElementById('custPhotoInput').files[0];
+      if (custFile) custPhoto = await fileToBase64(custFile);
+
+      let prodPhotos = existing.pm || [];
+      const prodFiles = Array.from(document.getElementById('prodPhotosInput').files).slice(0, 15);
+      if (prodFiles.length > 0) {
+        prodPhotos = await Promise.all(prodFiles.map(fileToBase64));
+      }
+
+      const data = {
+        id: existing.id || Date.now(),
+        pr: existing.pr || 'Person 1',
+        ci: document.getElementById('custId').value,
+        cn: document.getElementById('custName').value.trim(),
+        p1: document.getElementById('phone1').value.trim(),
+        p2: document.getElementById('phone2').value.trim(),
+        p3: document.getElementById('phone3').value.trim(),
+        p4: document.getElementById('phone4').value.trim(),
+        it: document.getElementById('itemName').value.trim(),
+        rt: Number(document.getElementById('rentAmount').value) || 0,
+        sc: Number(document.getElementById('securityAmount').value) || 0,
+        sn: document.getElementById('securityNote').value.trim(),
+        sd: document.getElementById('startDate').value,
+        dd: document.getElementById('dueDate').value,
+        im: custPhoto,
+        pm: prodPhotos
+      };
+
+      if (idx >= 0) customers[idx] = data;
+      else customers.push(data);
+
+      persistAndSync();
+      closeModal('customerModal');
+      renderTable();
+    }
+
+    function editCustomer(idx) {
+      const c = customers[idx];
+      document.getElementById('editIndex').value = idx;
+      document.getElementById('custModalTitle').textContent = '✏ Edit Customer';
+      document.getElementById('custId').value = c.ci;
+      document.getElementById('custName').value = c.cn;
+      document.getElementById('phone1').value = c.p1 || '';
+      document.getElementById('phone2').value = c.p2 || '';
+      document.getElementById('phone3').value = c.p3 || '';
+      document.getElementById('phone4').value = c.p4 || '';
+      document.getElementById('itemName').value = c.it || '';
+      document.getElementById('rentAmount').value = c.rt || 0;
+      document.getElementById('securityAmount').value = c.sc || '';
+      document.getElementById('securityNote').value = c.sn || '';
+      document.getElementById('startDate').value = c.sd || '';
+      document.getElementById('dueDate').value = c.dd || '';
+      document.getElementById('photoCountText').textContent = `${(c.pm || []).length} / 15 photos saved`;
+      openModal('customerModal');
+    }
+
+    function deleteCustomer(idx) {
+      if (confirm('क्या आप वाकई इस ग्राहक को हटाना चाहते हैं?')) {
+        customers.splice(idx, 1);
+        persistAndSync();
+        renderTable();
+      }
+    }
+
+    function markPaid(idx) {
+      const c = customers[idx];
+      const base = c.dd ? new Date(c.dd) : new Date();
+      base.setDate(base.getDate() + Number(settings.renewDays || 30));
+      c.dd = base.toISOString().split('T')[0];
+      persistAndSync();
+      renderTable();
+    }
+
+    function sendWhatsApp(idx) {
+      const c = customers[idx];
+      const phone = String(c.p1 || '').replace(/\D/g, '');
+      if (!phone) return alert('Phone 1 उपलब्ध नहीं है!');
+      const fullPhone = phone.length === 10 ? '91' + phone : phone;
+      const msg = (settings.waTemplate || '')
+        .replace(/{name}/g, c.cn)
+        .replace(/{item}/g, c.it)
+        .replace(/{rent}/g, c.rt)
+        .replace(/{security}/g, c.sc || 0)
+        .replace(/{due}/g, c.dd)
+        .replace(/{dueDate}/g, c.dd);
+      window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function viewPhotos(idx) {
+      const photos = customers[idx].pm || [];
+      const gal = document.getElementById('photosGallery');
+      gal.innerHTML = photos.length
+        ? photos.map(src => `<img src="${src}" />`).join('')
+        : '<p style="color:var(--muted);">कोई प्रोडक्ट फोटो नहीं है।</p>';
+      openModal('photosModal');
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const tbody = document.getElementById('customerTbody');
+      tbody.innerHTML = '';
+
+      let upcoming = 0, overdue = 0, active = 0, totalRent = 0;
+      const today = new Date(); today.setHours(0,0,0,0);
+
+      customers.forEach((c, idx) => {
+        const due = new Date(c.dd); due.setHours(0,0,0,0);
+        const diffDays = isNaN(due.getTime()) ? 0 : Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+
+        active++;
+        totalRent += Number(c.rt || 0);
+        if (diffDays < 0) overdue++;
+        else if (diffDays <= 5) upcoming++;
+
+        const searchBlob = `${c.ci} ${c.cn} ${c.p1} ${c.p2} ${c.p3} ${c.p4} ${c.it} ${c.sn}`.toLowerCase();
+        if (q && !searchBlob.includes(q)) return;
+
+        const isOverdue = diffDays < 0;
+        const phones = [c.p1, c.p2, c.p3, c.p4].filter(Boolean).join('<br>');
+        const picHtml = c.im
+          ? `<img src="${c.im}" class="cust-pic" />`
+          : `<div class="cust-pic">👤</div>`;
+
+        const secHtml = (Number(c.sc) > 0 || c.sn)
+          ? `<div class="sec-badge">🛡️ Sec: ₹${c.sc || 0}${c.sn ? ' • ' + c.sn : ''}</div>`
+          : '';
+
+        const photoBtn = (c.pm && c.pm.length > 0)
+          ? `<button class="act-btn btn-photos" onclick="viewPhotos(${idx})">📷 (${c.pm.length})</button>`
+          : '';
+
+        tbody.innerHTML += `
+          <tr class="${isOverdue ? 'row-overdue' : ''}">
+            <td>${picHtml}</td>
+            <td><span class="id-text">${c.ci}</span><span class="name-text">${c.cn}</span></td>
+            <td>${phones || '-'}</td>
+            <td>
+              <strong>${c.it}</strong>
+              <span class="rent-text">₹${c.rt}</span>
+              ${secHtml}
+            </td>
+            <td>
+              In:<br>${c.sd || '-'}<br>
+              <span class="${isOverdue ? 'due-overdue' : 'due-normal'}">Due:<br>${c.dd || '-'}</span>
+            </td>
+            <td>
+              <div class="act-col">
+                <button class="act-btn btn-paid" onclick="markPaid(${idx})">✅ Paid</button>
+                <button class="act-btn btn-wa" onclick="sendWhatsApp(${idx})">💬 WA</button>
+                ${photoBtn}
+                <button class="act-btn btn-edit" onclick="editCustomer(${idx})">✏️</button>
+                <button class="act-btn btn-del" onclick="deleteCustomer(${idx})">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('listHeading').textContent =
+        settings.lang === 'hi' ? `सभी ग्राहक (${customers.length})` : `All Customers (${customers.length})`;
+      document.getElementById('statUpcoming').textContent = upcoming;
+      document.getElementById('statOverdue').textContent = overdue;
+      document.getElementById('statActive').textContent = active;
+      document.getElementById('statTotal').textContent = totalRent;
+    }
+
+    function saveSettings() {
+      localStorage.setItem('srs_settings', JSON.stringify(settings));
+    }
+
+    function saveSheetUrl() {
+      settings.sheetUrl = document.getElementById('sheetUrlInput').value.trim() || DEFAULT_SHEET_URL;
+      saveSettings();
+      syncFromCloud();
+      alert('Web App URL सेव हो गया!');
+    }
+
+    function savePreferences() {
+      settings.renewDays = Number(document.getElementById('renewDaysInput').value) || 30;
+      settings.waTemplate = document.getElementById('waTemplateInput').value;
+      saveSettings();
+      alert('Preferences सेव हो गईं!');
+    }
+
+    function setSyncStatus(state, text) {
+      const badge = document.getElementById('syncBadge');
+      badge.classList.remove('offline', 'syncing');
+      if (state === 'offline') badge.classList.add('offline');
+      if (state === 'syncing') badge.classList.add('syncing');
+      document.getElementById('syncText').textContent = text;
+    }
+
+    async function persistAndSync() {
+      localStorage.setItem('srs_customers', JSON.stringify(customers));
+      const url = settings.sheetUrl || DEFAULT_SHEET_URL;
+      if (!url) return;
+      try {
+        setSyncStatus('syncing', 'Syncing...');
+        const payload = customers.map(toSheetPayload);
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        setSyncStatus('online', 'Live Sync');
+      } catch (err) {
+        setSyncStatus('offline', 'Offline');
+      }
+    }
+
+    async function syncFromCloud() {
+      const url = settings.sheetUrl || DEFAULT_SHEET_URL;
+      if (!url) return alert('पहले Web App URL डालें!');
+      try {
+        setSyncStatus('syncing', 'Syncing...');
+        const res = await fetch(url + '?t=' + Date.now());
+        const json = await res.json();
+        const rows = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : null);
+        if (rows) {
+          customers = rows.map(normalizeRecord);
+          localStorage.setItem('srs_customers', JSON.stringify(customers));
+          renderTable();
+        }
+        setSyncStatus('online', 'Live Sync');
+      } catch (err) {
+        setSyncStatus('offline', 'Sync Error');
+      }
+    }
+
+    function downloadBackup() {
+      const payload = customers.map(toSheetPayload);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `SRS_Rental_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+    }
+
+    function restoreBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.customers || []);
+          if (Array.isArray(arr)) {
+            customers = arr.map(normalizeRecord);
+            persistAndSync();
+            renderTable();
+            alert('बैकअप सफलतापूर्वक रिस्टोर हो गया!');
+          }
+        } catch {
+          alert('गलत बैकअप फाइल!');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearCache() {
+      if (confirm('क्या आप सारा लोकल डेटा और कैश साफ़ करना चाहते हैं?')) {
+        localStorage.clear();
+        location.reload();
+      }
+    }
+  </script>
+</body>
+</html>
